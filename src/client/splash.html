@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" type="text/css" href="splash.css" />
+    <title>Shut-In</title>
+  </head>
+  <body>
+    <div class="splash">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="panel">
+        <p class="eyebrow" id="eyebrow">Tonight’s house is being built…</p>
+        <h1 class="title">Shut-In</h1>
+        <p class="pitch">Hold the parlour, grab what you can, and keep the ghosts from your bed upstairs until dawn.</p>
+        <p class="mod" id="mod"></p>
+        <p class="meta" id="meta"></p>
+        <button class="play" id="play" disabled>
+          <span class="play-label">Play tonight’s house</span>
+        </button>
+      </div>
+    </div>
+    <script type="module" src="splash.ts"></script>
+  </body>
+</html>
