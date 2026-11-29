@@ -100,6 +100,7 @@ export type DrawOptions = {
   effects?: readonly Effect[];
   now: number;
   showRanges?: boolean;
+  inspectedCell?: number;
   selectedPiece?: number | null;
   arrows?: readonly Arrow[];
   highlight?: { x: number; y: number; ok: boolean } | null;
@@ -910,7 +911,8 @@ export const drawScene = (c: CanvasRenderingContext2D, l: Layout, o: DrawOptions
         kind === 'lantern' ? 'rgba(255,200,110,0.07)' : kind === 'bell' ? 'rgba(242,207,114,0.09)' : 'rgba(220,230,255,0.08)';
       c.strokeStyle =
         kind === 'lantern' ? 'rgba(255,200,110,0.4)' : kind === 'bell' ? 'rgba(242,207,114,0.45)' : 'rgba(220,230,255,0.4)';
-      c.lineWidth = Math.max(1, s * 0.03);
+      if (cell === o.inspectedCell) c.strokeStyle = '#ffe19e';
+      c.lineWidth = Math.max(1, s * (cell === o.inspectedCell ? 0.065 : 0.03));
       c.setLineDash([s * 0.12, s * 0.1]);
       c.beginPath();
       c.arc(cx, cy, r, 0, Math.PI * 2);

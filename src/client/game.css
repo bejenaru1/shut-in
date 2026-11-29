@@ -183,6 +183,28 @@ button {
   }
 }
 
+.inspector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 10px 3px;
+  padding: 2px 3px 2px 10px;
+  border: 1px solid #766951;
+  border-radius: 8px;
+  background: #212b3a;
+}
+.inspector[hidden] { display: none; }
+.item-info { flex: 1; min-width: 0; }
+.item-info strong { display: block; color: var(--warm); font: bold 16px var(--display); }
+.item-info > span, .item-arrivals { font-size: 12px; line-height: 1.25; color: var(--text); }
+.item-arrivals, .item-arrivals span { display: flex; align-items: center; gap: 4px; }
+.item-arrivals { flex-wrap: wrap; }
+.item-arrivals canvas { width: 16px; height: 16px; }
+.item-icon { width: 30px; height: 30px; }
+.inspector button { min-width: 44px; min-height: 44px; border: 0; border-radius: 5px; }
+.item-action { background: var(--panel-2); color: var(--warm); padding: 0 10px; }
+.item-close { background: transparent; color: var(--muted); font-size: 22px; }
+
 /* ---------- HUD ---------- */
 
 .hud {

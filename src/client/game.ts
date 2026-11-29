@@ -345,6 +345,98 @@ const gadgetCostLabel = (kind: GadgetKind): string => {
   return `+${gadgetPenalty(kind, m.modifier) / 1000} s`;
 };
 
+type Selection = { type: 'tool'; tool: Tool } | { type: 'tile'; x: number; y: number };
+let selection: Selection | null = null;
+
+function renderInspector() {
+  const card = $('inspector');
+  const r = room();
+  const b = S.board;
+  card.hidden = true;
+  card.replaceChildren();
+  if (!selection || !r || !b || S.phase !== 'plan') return;
+
+  let name: string;
+  let detail = '';
+  let icon = '';
+  let arrivals = '';
+  let action: { label: string; run: () => void } | undefined;
+  if (selection.type === 'tool') {
+    const t = selection.tool;
+    icon = t;
+    if (t === 'lantern' || t === 'bell' || t === 'salt') {
+      name = GADGETS[t].name;
+      detail = `${gadgetCostLabel(t)} · ${GADGETS[t].blurb}`;
+    } else {
+      name = TOOLS.find(tool => tool.id === t)?.label ?? t;
+      detail = {
+        plank: '1 plank · Board a tile or opening',
+        shove: `${b.shovesLeft} shoves left · Move furniture one tile`,
+        break: 'Free · Turn furniture into planks',
+        clear: 'Free · Lift a plank or gadget',
+      }[t];
+    }
+  } else {
+    const { x, y } = selection;
+    const cell = idx(x, y);
+    const kind = b.gadgets.get(cell);
+    const piece = pieceAt(b, x, y);
+    const opening = openingIndexAt(r, x, y);
+    const entry = r.openings[opening];
+    if (kind) {
+      icon = kind;
+      name = GADGETS[kind].name;
+      const pool = S.floor === 1 ? carried() : [];
+      let reused = false;
+      for (const [pos, k] of b.gadgets) {
+        const i = pool.indexOf(k);
+        if (pos === cell) { reused = i >= 0; break; }
+        if (i >= 0) pool.splice(i, 1);
+      }
+      detail = `${gadgetRange(kind, r.modifier) / UNIT} tiles · ${reused ? 'Carried · +0 s' : '+' + formatSeconds(gadgetPenalty(kind, r.modifier))}`;
+      action = { label: 'Remove', run: () => tryCommit(S.ops[S.floor].filter(op => !(op.op === 'gadget' && op.x === x && op.y === y)), 'remove') };
+    } else if (piece) {
+      name = piece.kind[0]!.toUpperCase() + piece.kind.slice(1);
+      detail = `${piece.hp} HP · ${b.shovesLeft} shoves left`;
+      action = { label: 'Break', run: () => tryCommit([...S.ops[S.floor], { op: 'break', id: piece.id }], 'break') };
+    } else if (entry) {
+      name = entry.kind === 'stairs' ? 'Stairwell' : entry.kind === 'door' ? 'Door' : 'Window';
+      const kinds = waveBadges()[opening]?.kinds ?? [];
+      arrivals = kinds.map(({kind, n}) => `<span><canvas data-ico="${kind}" aria-hidden="true"></canvas>${GHOSTS[kind].name} ×${n}</span>`).join('');
+      if (!kinds.length) detail = 'No arrivals this wave';
+      const first = r.waves.find(w => w.opening === opening);
+      if (first) action = { label: 'Show path', run: () => {
+        S.routeKind = first.kind;
+        S.routeOpening = opening;
+        S.showRoutes = true;
+        routeCache = null;
+        renderPlanHud();
+        draw();
+      }};
+    } else {
+      selection = null;
+      return;
+    }
+  }
+  card.hidden = false;
+  card.innerHTML = `${icon ? `<canvas class="item-icon" data-ico="${icon}" aria-hidden="true"></canvas>` : ''}
+    <div class="item-info"><strong>${name}</strong>
+    ${detail ? `<span>${detail}</span>` : ''}
+    ${arrivals ? `<div class="item-arrivals">${arrivals}</div>` : ''}</div>
+    ${action ? `<button type="button" class="item-action">${action.label}</button>` : ''}
+    <button type="button" class="item-close" aria-label="Close inspector">×</button>`;
+  const button = card.querySelector<HTMLButtonElement>('.item-action');
+  if (button && action) { const run = action.run; button.onclick = () => { if (!S.starting) run(); }; }
+  card.querySelector<HTMLButtonElement>('.item-close')!.onclick = () => {
+    selection = null;
+    S.hover = null;
+    renderInspector();
+    hud.querySelector<HTMLButtonElement>('[aria-pressed="true"][data-tool]')?.focus({preventScroll:true});
+    draw();
+  };
+  paintIcons(card);
+}
+
 const onPlanTap = (x: number, y: number) => {
   const m = mansion();
   const board = S.board;
@@ -353,12 +445,16 @@ const onPlanTap = (x: number, y: number) => {
   const ops = S.ops[S.floor];
   if (S.inspect) {
     S.hover = { x, y };
+    selection = { type: 'tile', x, y };
+    renderInspector();
+    if (!$('inspector').hidden) { hideHint(); draw(); return; }
     const r = m.floors[S.floor];
     const opening = r.openings[openingIndexAt(r, x, y)];
     const placed = board.gadgets.get(c);
     const piece = pieceAt(board, x, y);
     const label = opening?.kind ?? placed ?? piece?.kind ?? (board.planks.has(c) ? 'Barricade' : x === r.bed.x && y === r.bed.y ? floorName(S.floor) + ' hiding place' : x === 0 || y === 0 || x === 9 || y === 11 ? 'Wall' : 'Floor');
     const coverage = [...board.gadgets].filter(([cell, kind]) => Math.hypot(cellX(cell)-x, cellY(cell)-y) <= gadgetRange(kind, r.modifier) / UNIT).map(([, kind]) => GADGETS[kind].name);
+    if (label === 'Floor') { hideHint(); draw(); return; }
     hint(label + ' · ' + (coverage.length ? 'Covered by ' + coverage.join(', ') : 'Outside gadget coverage'), 'info', 2800);
     draw();
     return;
@@ -366,6 +462,8 @@ const onPlanTap = (x: number, y: number) => {
   const piece: Piece | undefined = pieceAt(board, x, y);
   switch (S.tool) {
     case 'plank': {
+      if (piece || board.gadgets.has(c)) { selection = { type: 'tile', x, y }; renderInspector(); draw(); return; }
+      selection = { type: 'tile', x, y };
       if (tryCommit([...ops, { op: 'plank', x, y }])) advanceTutorial(0);
       return;
     }
@@ -378,6 +476,7 @@ const onPlanTap = (x: number, y: number) => {
         tryCommit(without, 'remove');
         return;
       }
+      selection = { type: 'tile', x, y };
       const label = gadgetCostLabel(S.tool);
       if (tryCommit([...without, { op: 'gadget', kind: S.tool, x, y }])) {
         if ((S.board?.gadgets.size ?? 0) >= 2) advanceTutorial(1);
@@ -392,6 +491,8 @@ const onPlanTap = (x: number, y: number) => {
         draw();
         return;
       }
+      selection = piece ? { type: 'tile', x, y } : null;
+      renderInspector();
       S.selected = piece && piece.id !== S.selected ? piece.id : null;
       if (piece && S.selected !== null && shoveArrows().length === 0) {
         hint(board.shovesLeft <= 0 ? 'No shoves left.' : 'That piece has no room to move.', 'error');
@@ -479,7 +580,7 @@ const renderPlanHud = () => {
     if (t.id === 'plank') cost = `${board.planksLeft} left`;
     else if (t.id === 'lantern' || t.id === 'bell' || t.id === 'salt') cost = gadgetCostLabel(t.id);
     else if (t.id === 'shove') cost = `${board.shovesLeft} left`;
-    return `<button class="tool" data-tool="${t.id}" aria-pressed="${S.tool === t.id}">
+    return `<button class="tool" data-tool="${t.id}" aria-pressed="${!S.inspect && S.tool === t.id}">
       <canvas data-ico="${t.id}"></canvas><span>${t.label}</span><span class="cost">${cost}</span></button>`;
   }).join('');
   const noGadgets = board.gadgets.size === 0;
@@ -519,8 +620,10 @@ const renderPlanHud = () => {
     b.addEventListener('click', () => {
       const t = TOOLS.find((x) => x.id === b.dataset.tool);
       if (!t) return;
+      S.inspect = !S.inspect && selection?.type === 'tool' && selection.tool === t.id;
       S.tool = t.id;
-      S.inspect = false;
+      selection = S.inspect ? null : { type: 'tool', tool: t.id };
+      if (!S.inspect) hideHint();
       S.selected = null;
       renderPlanHud();
       draw();
@@ -545,7 +648,7 @@ const renderPlanHud = () => {
   });
   document.getElementById('lock')?.addEventListener('click', () => void lockIn());
   document.getElementById('practice')?.addEventListener('click', showPractice);
-  $('inspect').onclick = () => { S.inspect = !S.inspect; S.hover = null; renderPlanHud(); draw(); };
+  $('inspect').onclick = () => { selection = null; S.inspect = !S.inspect; S.hover = null; renderPlanHud(); draw(); };
   document.getElementById('change-carry')?.addEventListener('click', () => enterGrab(true));
   $('open-register').addEventListener('click', showRegister);
   $('routes').addEventListener('click', () => {
@@ -554,6 +657,7 @@ const renderPlanHud = () => {
     draw();
   });
   paintIcons(hud);
+  renderInspector();
 };
 
 /** Starts a fresh night on the ground floor (keeps your last builds to tweak). */
@@ -1333,6 +1437,8 @@ function backToToday() {
 }
 
 function resetFloorCaches() {
+  selection = null;
+  renderInspector();
   S.selected = null;
   S.hover = null;
   S.inspect = false;
@@ -1389,6 +1495,7 @@ function draw(alpha = 1) {
     effects: S.effects,
     now,
     showRanges: S.phase === 'plan',
+    inspectedCell: selection?.type === 'tile' ? idx(selection.x, selection.y) : -1,
     selectedPiece: S.selected,
     arrows: S.phase === 'plan' && S.tool === 'shove' ? shoveArrows() : [],
     darkness: S.phase === 'plan' || S.phase === 'grab' ? 0.18 : 0.42,
@@ -1397,7 +1504,9 @@ function draw(alpha = 1) {
     incoming: S.phase === 'night' && S.sim ? (S.breachOpening >= 0 ? [S.breachOpening] : incoming(S.sim)) : undefined,
     danger: S.phase === 'night' && S.sim ? danger(S.sim) : 0,
     marks: S.phase === 'grab' ? grabMarks(board) : undefined,
-    ...(S.phase === 'plan' ? hoverPreview(board) : {}),
+    ...(S.phase === 'plan' && S.inspect && selection?.type === 'tile'
+      ? { highlight: { x: selection.x, y: selection.y, ok: true } }
+      : S.phase === 'plan' ? hoverPreview(board) : {}),
     ...(S.warmup && S.phase === 'plan' && S.floor === 1 && !board.gadgets.size && !S.hover
       ? { ghostGadget: { x: 7, y: 7, kind: 'lantern' as const } } : {}),
   });
