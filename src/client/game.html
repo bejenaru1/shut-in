@@ -15,10 +15,21 @@
           <span class="muted date" id="date"></span>
         </div>
         <div class="top-right">
-          <span class="chip" id="mod"></span>
           <span class="tries" id="tries"></span>
-          <button class="icon-btn" id="mute" aria-label="Turn sound off"></button>
-          <button class="icon-btn" id="help" aria-label="How to play">?</button>
+          <button id="options-button" class="icon-btn" popovertarget="game-options" aria-label="Game menu" title="Game menu"></button>
+          <div id="game-options" popover="auto" aria-label="Game options">
+            <div class="menu-meta"><span id="mod"></span><span id="menu-bag"></span></div>
+            <button id="open-register" aria-haspopup="dialog">Ghost Register</button>
+            <div id="planning-options">
+              <label>Ghost paths<input id="routes" type="checkbox"></label>
+              <label>Gadget ranges<input id="ranges" type="checkbox"></label>
+              <label>Door badges<input id="arrivals" type="checkbox"></label>
+              <label title="Tap a tile to see details without building">Inspect tiles<input id="inspect" type="checkbox"></label>
+              <button id="change-carry">Change carry</button>
+              <button id="reset">Reset room</button>
+            </div>
+            <button id="mute"></button><button id="help">How to play</button>
+          </div>
         </div>
       </header>
       <main class="stage" id="stage">

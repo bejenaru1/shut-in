@@ -120,6 +120,26 @@ button {
   font-weight: 700;
 }
 
+#options-button { width: 44px; height: 44px; color: var(--warm); }
+#options-button svg, #game-options svg { width: 20px; height: 20px; flex: none; }
+#game-options { position: fixed; inset: 54px 10px auto auto; margin: 0; width: min(245px, 90vw); max-height: calc(100dvh - 64px); overflow: auto; padding: 8px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px #070b15aa; }
+#game-options button, #game-options label { box-sizing: border-box; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 5px 10px; border: none; background: transparent; border-radius: 5px; font: 14px var(--body); text-align: left; cursor: pointer; }
+#game-options [hidden] { display: none; }
+#game-options button:hover, #game-options label:hover { background: var(--panel-2); }
+#game-options input { margin-left: auto; width: 18px; height: 18px; accent-color: var(--warm); }
+.menu-meta { display: flex; justify-content: space-between; gap: 6px; color: var(--warm); font-size: 12px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.planning-actions #undo { padding: 0; width: 46px; display: grid; place-items: center; }
+.planning-actions svg { width: 22px; height: 22px; }
+.room-name { align-self: center; color: var(--muted); font: 15px var(--display); margin-right: auto; }
+.planning-actions .btn.primary { flex: 0 1 48%; }
+.planning-actions #lock span { font-size: 12px; margin-left: 6px; }
+.tools .tool { position: relative; justify-content: center; min-height: 51px; padding: 4px 0 9px; }
+.tools svg { width: 26px; height: 26px; color: #efdcaf; }
+.tool[data-tool=lantern] svg { color: #ffcd76; }
+.tool[data-tool=salt] svg { color: #bddcec; }
+.tool[data-tool=break] svg { color: #f7ab89; }
+.tool small { position: absolute; right: 3px; bottom: 1px; font: 600 10px var(--body); color: var(--muted); }
+
 /* ---------- stage ---------- */
 
 .stage {
@@ -681,8 +701,9 @@ button {
 }
 
 @media (max-width: 440px) {
-  .tools { display: flex; overflow-x: auto; padding: 2px; }
-  .tool { flex: 1 0 46px; }
+  .tools { gap: 3px; }
+  .hud { padding-inline: 5px; }
+  @media (max-width: 335px) { .tools { gap: 0; } }
   .stats .link { min-height: 30px; }
 }
 @media (max-width: 380px) {
@@ -697,9 +718,8 @@ button {
   .tools {
     gap: 3px;
   }
-  .tries {
-    display: none;
-  }
+  .brand { min-width: 0; flex: 0 1 auto; }
+  #puzzle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chip {
     font-size: 11px;
     max-width: 130px;

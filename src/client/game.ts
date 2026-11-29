@@ -85,7 +85,9 @@ const S = {
   lastSubmit: null as SubmitResponse | null,
   lastResult: null as NightResult | null,
   layout: null as Layout | null,
-  showRoutes: true,
+  showRoutes: api.prefs.get('shutin.routes') === 'true',
+  ranges: api.prefs.get('shutin.ranges') === 'true',
+  arrivals: api.prefs.get('shutin.arrivals') === 'true',
   routeKind: 'wisp' as GhostKind,
   routeOpening: -1,
   inspect: false,
@@ -477,10 +479,8 @@ const onPlanTap = (x: number, y: number) => {
         return;
       }
       selection = { type: 'tile', x, y };
-      const label = gadgetCostLabel(S.tool);
       if (tryCommit([...without, { op: 'gadget', kind: S.tool, x, y }])) {
         if ((S.board?.gadgets.size ?? 0) >= 2) advanceTutorial(1);
-        hint(`${GADGETS[S.tool].name}: ${GADGETS[S.tool].blurb}. ${label === 'carried' ? 'Carried from downstairs, no extra time.' : label}`, 'info', 2400);
       }
       return;
     }
@@ -568,6 +568,72 @@ const showRegister = () => {
   paintIcons(book);
 };
 
+const planningPaths = {
+  "plank": "M3 15 17 3l4 5L7 20z M7 15l1 1 M16 7l1 1 M9 13l5-4",
+  "lantern": "M9 6V5a3 3 0 0 1 6 0v1 M7 7h10l2 12H5z M8 21h8 M10 9l-1 7h6l-1-7 M12 12v2",
+  "bell": "M5 17h14l-2-3v-3a5 5 0 0 0-10 0v3z M10 20q2 2 4 0 M12 4V2",
+  "salt": "M3 12h18q-1 7-9 7t-9-7z M8 21h8 M6 9l2-2 3 2 3-3 4 3 M12 3h.1",
+  "shove": "M3 8h8v10H3z M5 11h4 M5 15h4 M13 13h8 M17 9l4 4-4 4",
+  "break": "M3 6l8-4 1 7-4 1 2 3-5 2z M12 12l3 2 2-3 4 8-8 3z M16 6l2-3 M19 8l3-1",
+  "clear": "m3 14 9-10 8 7-9 10H9z M7 10l8 7 M11 21h10",
+  "undo": "M8 5 3 10l5 5 M4 10h10a6 6 0 0 1 0 12",
+  "book": "M12 6Q8 3 3 4v14q5-1 9 2 4-3 9-2V4q-5-1-9 2z M12 6v14",
+  "menu": "M4 6h16 M4 12h16 M4 18h16"
+};
+const planIcon = (key: keyof typeof planningPaths) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${planningPaths[key]}"/></svg>`;
+
+const options = $('game-options');
+const menuButton = $('options-button');
+menuButton.innerHTML = planIcon('menu');
+$('open-register').innerHTML = planIcon('book') + 'Ghost Register';
+function syncOptions() {
+  const planning = S.phase === 'plan' && !S.starting;
+  $('planning-options').hidden = !planning;
+  $('open-register').hidden = !planning && S.phase !== 'grab';
+  $('change-carry').hidden = !planning || S.floor !== 1 || S.practiceFloor;
+  ($('reset') as HTMLButtonElement).disabled = !S.ops[S.floor].length;
+  $('menu-bag').innerHTML = planning ? bagText() : '';
+  for (const [id, value] of [['routes', S.showRoutes], ['inspect', S.inspect], ['ranges', S.ranges], ['arrivals', S.arrivals]] as const) {
+    ($(id) as HTMLInputElement).checked = value;
+  }
+}
+options.addEventListener('beforetoggle', () => {
+  syncOptions();
+  options.style.right = Math.max(8, window.innerWidth - menuButton.getBoundingClientRect().right) + 'px';
+});
+$('reset').onclick = () => {
+  if (S.phase !== 'plan' || S.starting) return;
+  S.ops[S.floor] = [];
+  S.selected = null;
+  selection = null;
+  options.hidePopover();
+  checkpoint();
+  rebuildBoard();
+  renderPlanHud();
+  draw();
+};
+$('change-carry').onclick = () => { options.hidePopover(); enterGrab(true); };
+$('open-register').onclick = () => { options.hidePopover(); showRegister(); };
+options.addEventListener('change', event => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || S.phase !== 'plan' || S.starting) return;
+  switch (input.id) {
+    case 'inspect': S.inspect = input.checked; selection = null; S.hover = null; break;
+    case 'ranges': S.ranges = input.checked; api.prefs.set('shutin.ranges', String(S.ranges)); break;
+    case 'arrivals': S.arrivals = input.checked; api.prefs.set('shutin.arrivals', String(S.arrivals)); break;
+    case 'routes':
+      S.showRoutes = input.checked;
+      S.routeOpening = -1;
+      S.routeKind = 'wisp';
+      routeCache = null;
+      api.prefs.set('shutin.routes', String(S.showRoutes));
+      break;
+  }
+  if (input.id === 'inspect') options.hidePopover();
+  renderPlanHud();
+  draw();
+});
+
 const renderPlanHud = () => {
   const init = S.init;
   const m = mansion();
@@ -580,41 +646,19 @@ const renderPlanHud = () => {
     if (t.id === 'plank') cost = `${board.planksLeft} left`;
     else if (t.id === 'lantern' || t.id === 'bell' || t.id === 'salt') cost = gadgetCostLabel(t.id);
     else if (t.id === 'shove') cost = `${board.shovesLeft} left`;
-    return `<button class="tool" data-tool="${t.id}" aria-pressed="${!S.inspect && S.tool === t.id}">
-      <canvas data-ico="${t.id}"></canvas><span>${t.label}</span><span class="cost">${cost}</span></button>`;
+    const badge = cost.replace(' left', '').replace(' s', '').replace('carried', '↻');
+    return `<button class="tool" data-tool="${t.id}" aria-label="${t.label}${cost ? ', ' + cost : ''}" title="${t.label}" aria-pressed="${!S.inspect && S.tool === t.id}">
+      ${planIcon(t.id)}${badge ? `<small aria-hidden="true">${badge}</small>` : ''}</button>`;
   }).join('');
   const noGadgets = board.gadgets.size === 0;
-  const lockLabel =
-    S.floor === 1
-      ? 'Face the second wave'
-      : S.practice
-        ? 'Lock In <span class="sub">· practice</span>'
-        : `Lock In <span class="sub">· ${left} ${left === 1 ? 'try' : 'tries'} left</span>`;
   const out = left <= 0 && !S.practice && S.floor === 0 && !S.attemptId;
   hud.innerHTML = `
-    <div class="floor-tag">
-      <span class="wave">Wave ${S.floor + 1} of 2 · ${floorName(S.floor)}</span>
-      <span>${bagText()}</span>
-    </div>
-    <div class="stats">
-      <span>Gadget time <b>+${formatSeconds(penaltySoFar())}</b></span>
-      ${init.best && m.par !== null ? `<span>Par <b>${formatTime(m.par, true)}</b></span>` : '<span>Goal: hold both floors</span>'}
-      ${init.best && S.floor === 0 ? `<span>Best <b>${formatTime(init.best.lockMs, true)}</b></span>` : ''}
-    </div>
-    <div class="stats plan-links">
-      <button class="link" id="open-register" aria-haspopup="dialog">Ghost Register</button>
-      <button class="link" id="routes" aria-pressed="${S.showRoutes}">${S.showRoutes ? 'Hide' : 'Show'} ${GHOSTS[S.routeKind].name} paths</button>
-      <button class="link" id="inspect" aria-pressed="${S.inspect}">${S.inspect ? 'Finish inspecting' : 'Inspect tile'}</button>
-      ${S.floor === 1 && !S.practiceFloor ? '<button class="link" id="change-carry">Change carry</button>' : ''}</div>
-    <div class="tools">${toolHtml}</div>
-    <div class="actions">
-      <button class="btn" id="undo" ${ops.length === 0 ? 'disabled' : ''}>Undo</button>
-      <button class="btn" id="reset" ${ops.length === 0 ? 'disabled' : ''}>Reset</button>
-      ${
-        out
-          ? `<button class="btn primary" id="practice">Practice past nights</button>`
-          : `<button class="btn primary" id="lock" ${noGadgets ? 'disabled' : ''}>${noGadgets ? 'Place a gadget first' : lockLabel}</button>`
-      }
+    <div class="tools" role="group" aria-label="Planning tools">${toolHtml}</div>
+    <div class="actions planning-actions">
+      <button class="btn" id="undo" aria-label="Undo" title="Undo" ${ops.length ? '' : 'disabled'}>${planIcon('undo')}</button>
+      <span class="room-name">${floorName(S.floor)}</span>
+      ${out ? '<button class="btn primary" id="practice">Practice</button>' :
+        `<button class="btn primary" id="lock" ${noGadgets ? 'disabled' : ''}>${noGadgets ? 'Place a gadget' : 'Lock In'}${penaltySoFar() ? ` <span>+${formatSeconds(penaltySoFar())}</span>` : ''}</button>`}
     </div>`;
   hud.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -627,7 +671,6 @@ const renderPlanHud = () => {
       S.selected = null;
       renderPlanHud();
       draw();
-      if (t.id === 'shove') hint('Tap a piece of furniture, then an arrow.', 'info', 2400);
     })
   );
   $('undo').addEventListener('click', () => {
@@ -638,25 +681,8 @@ const renderPlanHud = () => {
     renderPlanHud();
     draw();
   });
-  $('reset').addEventListener('click', () => {
-    S.ops[S.floor] = [];
-    checkpoint();
-    rebuildBoard();
-    S.selected = null;
-    renderPlanHud();
-    draw();
-  });
   document.getElementById('lock')?.addEventListener('click', () => void lockIn());
   document.getElementById('practice')?.addEventListener('click', showPractice);
-  $('inspect').onclick = () => { selection = null; S.inspect = !S.inspect; S.hover = null; renderPlanHud(); draw(); };
-  document.getElementById('change-carry')?.addEventListener('click', () => enterGrab(true));
-  $('open-register').addEventListener('click', showRegister);
-  $('routes').addEventListener('click', () => {
-    S.showRoutes = !S.showRoutes;
-    renderPlanHud();
-    draw();
-  });
-  paintIcons(hud);
   renderInspector();
 };
 
@@ -1321,7 +1347,7 @@ const showHelp = () => {
   });
 };
 
-$('help').addEventListener('click', showHelp);
+$('help').addEventListener('click', () => { options.hidePopover(); showHelp(); });
 
 // ---------- practice ----------
 
@@ -1437,6 +1463,7 @@ function backToToday() {
 }
 
 function resetFloorCaches() {
+  options.hidePopover();
   selection = null;
   renderInspector();
   S.selected = null;
@@ -1457,7 +1484,7 @@ const SPEAKER_OFF =
 
 const renderMute = () => {
   const btn = $('mute');
-  btn.innerHTML = isMuted() ? SPEAKER_OFF : SPEAKER_ON;
+  btn.innerHTML = (isMuted() ? SPEAKER_OFF : SPEAKER_ON) + (isMuted() ? 'Sound off' : 'Sound on');
   btn.setAttribute('aria-label', isMuted() ? 'Turn sound on' : 'Turn sound off');
   btn.setAttribute('aria-pressed', String(isMuted()));
 };
@@ -1494,13 +1521,13 @@ function draw(alpha = 1) {
     alpha,
     effects: S.effects,
     now,
-    showRanges: S.phase === 'plan',
+    showRanges: S.phase === 'plan' && S.ranges,
     inspectedCell: selection?.type === 'tile' ? idx(selection.x, selection.y) : -1,
     selectedPiece: S.selected,
     arrows: S.phase === 'plan' && S.tool === 'shove' ? shoveArrows() : [],
     darkness: S.phase === 'plan' || S.phase === 'grab' ? 0.18 : 0.42,
     routes: S.phase === 'plan' && S.showRoutes ? routesFor(board) : undefined,
-    waveBadges: S.phase === 'plan' ? waveBadges() : undefined,
+    waveBadges: S.phase === 'plan' && S.arrivals ? waveBadges() : undefined,
     incoming: S.phase === 'night' && S.sim ? (S.breachOpening >= 0 ? [S.breachOpening] : incoming(S.sim)) : undefined,
     danger: S.phase === 'night' && S.sim ? danger(S.sim) : 0,
     marks: S.phase === 'grab' ? grabMarks(board) : undefined,

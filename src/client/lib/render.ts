@@ -902,8 +902,9 @@ export const drawScene = (c: CanvasRenderingContext2D, l: Layout, o: DrawOptions
   c.drawImage(staticLayer(l, room, dpr), 0, 0, l.w, l.h);
   drawOutdoorLife(c, l, room, o.now, reduceMotion);
 
-  if (o.showRanges) {
+  if (o.showRanges || (o.inspectedCell ?? -1) >= 0) {
     for (const [cell, kind] of board.gadgets) {
+      if (!o.showRanges && o.inspectedCell !== cell) continue;
       const r = (gadgetRange(kind, room.modifier) / UNIT) * s;
       const cx = l.ox + cellX(cell) * s + s / 2;
       const cy = l.oy + cellY(cell) * s + s / 2;
