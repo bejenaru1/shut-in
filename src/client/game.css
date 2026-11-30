@@ -181,7 +181,9 @@ button {
   #game-options input::before { display: none; }
 }
 
-.planning-actions #undo { padding: 0; width: 46px; display: grid; place-items: center; }
+.planning-actions #undo, .planning-actions #peek { flex: none; padding: 0; width: 46px; display: grid; place-items: center; }
+.grab-status { min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grab-status b { color: var(--text); font-variant-numeric: tabular-nums; }
 .planning-actions svg { width: 22px; height: 22px; }
 .room-name { align-self: center; color: var(--muted); font: 15px var(--display); margin-right: auto; }
 .planning-actions .btn.primary { flex: 0 1 48%; }
@@ -287,46 +289,6 @@ button {
   gap: 8px;
 }
 
-.floor-tag {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.floor-tag .wave {
-  font-family: var(--display);
-  font-size: 16px;
-  color: var(--warm);
-  letter-spacing: 0.02em;
-}
-
-.floor-tag .wave::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin: 0 9px 2px 2px;
-  transform: rotate(45deg);
-  border: 1px solid currentColor;
-}
-
-.floor-tag b {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.grab-list {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  font-size: 13px;
-}
-
 .stats {
   display: flex;
   justify-content: center;
@@ -428,17 +390,25 @@ button {
   color: var(--warm);
 }
 
-.replay-label {
-  flex: 1;
-  align-self: center;
-  text-align: left;
-}
-
 .night-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+}
+
+.night-clock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.night-clock .small {
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .clock {
@@ -447,14 +417,25 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.speed {
-  display: flex;
-  gap: 4px;
+.night-icon {
+  position: relative;
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
 
-.speed .btn {
-  padding: 0 12px;
-}
+#speed { font: 600 16px var(--body); font-variant-numeric: tabular-nums; }
+.night-icon svg { width: 24px; height: 24px; }
+.night-icon .inventory-art { width: 30px; height: 30px; }
+#flash[aria-pressed='true'] { color: #2a0f05; background: var(--warm); box-shadow: 0 0 14px var(--warm); }
+#flash:disabled { opacity: 0.4; cursor: default; }
+.spare small { position: absolute; right: 3px; bottom: 1px; font: 600 11px var(--body); color: var(--text); }
 
 /* ---------- overlays ---------- */
 

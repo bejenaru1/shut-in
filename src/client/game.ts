@@ -582,7 +582,8 @@ const itemIcon = (tool: Tool) => `<svg class="inventory-art" viewBox="0 0 32 32"
 const planningPaths = {
   "undo": "M8 5 3 10l5 5 M4 10h10a6 6 0 0 1 0 12",
   "book": "M12 6Q8 3 3 4v14q5-1 9 2 4-3 9-2V4q-5-1-9 2z M12 6v14",
-  "menu": "M4 6h16 M4 12h16 M4 18h16"
+  "menu": "M4 6h16 M4 12h16 M4 18h16",
+  "flash": "M2 10.5h7v3H2z M9 9.5l5-3v11l-5-3z M17 8l4-2 M17 12h4 M17 16l4 2"
 };
 const planIcon = (key: keyof typeof planningPaths) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${planningPaths[key]}"/></svg>`;
 
@@ -816,7 +817,7 @@ const lockIn = async () => {
   renderHeader();
   if (!api.prefs.get('shutin.nighthint')) {
     api.prefs.set('shutin.nighthint', '1');
-    hint('Tap Flashlight, then a tile, to freeze nearby ghosts once. Tap a plank to repair it with a spare.', 'info', 6000);
+    hint('Tap the flashlight, then a tile, to freeze ghosts once. Tap a plank to repair it.', 'info', 6000);
   }
 };
 
@@ -845,36 +846,31 @@ const ghostsLeft = (s: Sim) => s.ghosts.filter((g) => g.alive).length + (s.room.
 const renderNightHud = () => {
   const s = S.sim;
   if (!s) return;
+  const flashLabel = s.flashUsed ? 'Flashlight used' : S.flashArmed ? 'Flashlight ready, tap a tile' : 'Flashlight';
   hud.innerHTML = `
-    <div class="floor-tag"><span class="wave">Wave ${S.floor + 1} of 2 · ${floorName(S.floor)}</span></div>
     <div class="night-row">
-      <div><div class="clock" id="clock">0:00.0</div><div class="small" id="left"></div></div>
-      <div class="speed" role="group" aria-label="Speed">
-        ${[1, 2, 4].map((v) => `<button class="btn" data-speed="${v}" aria-pressed="${S.speed === v}">${v}×</button>`).join('')}
-      </div>
-    </div>
-    ${
-      S.replaying
-        ? `<div class="actions"><span class="small replay-label">Replay of your night</span>
-           <button class="btn" id="skip">Skip to results</button></div>`
-        : `<div class="actions">
-      <button class="btn" id="flash" aria-pressed="${S.flashArmed}" ${s.flashUsed ? 'disabled' : ''}>
-        ${s.flashUsed ? 'Flashlight used' : S.flashArmed ? 'Tap a tile…' : 'Flashlight'}
-      </button>
-      <button class="btn" id="repairs" disabled>Spare planks: ${s.repairsLeft}</button>
-    </div>`
-    }`;
+      <div class="night-clock"><span class="clock" id="clock">0:00.0</span><span class="small" id="left"></span></div>
+      <button class="btn night-icon" id="speed" aria-label="Speed ${S.speed}×, tap to change" title="Speed">${S.speed}×</button>
+      ${
+        S.replaying
+          ? `<button class="btn" id="skip">Skip</button>`
+          : `<button class="btn night-icon" id="flash" aria-label="${flashLabel}" title="${flashLabel}" aria-pressed="${S.flashArmed}" ${s.flashUsed ? 'disabled' : ''}>${planIcon('flash')}</button>
+             <span class="night-icon spare" role="img" aria-label="${s.repairsLeft} spare plank${s.repairsLeft === 1 ? '' : 's'}" title="Spare planks">${itemIcon('plank')}<small aria-hidden="true">${s.repairsLeft}</small></span>`
+      }
+    </div>`;
   document.getElementById('skip')?.addEventListener('click', () => endReplay());
-  hud.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach((b) =>
-    b.addEventListener('click', () => {
-      S.speed = Number(b.dataset.speed ?? 1);
-      renderNightHud();
-    })
-  );
+  $('speed').addEventListener('click', () => {
+    S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1;
+    renderNightHud();
+    $('speed').focus({ preventScroll: true });
+  });
   document.getElementById('flash')?.addEventListener('click', () => {
     if (!S.sim || S.sim.flashUsed) return;
     S.flashArmed = !S.flashArmed;
+    if (S.flashArmed) hint('Tap a tile to freeze the ghosts near it.', 'info', 2400);
+    else hideHint();
     renderNightHud();
+    $('flash').focus({ preventScroll: true });
   });
   updateNightStats();
 };
@@ -888,7 +884,7 @@ const updateNightStats = () => {
   const before = S.floor === 1 && S.sim1 ? S.sim1.endTick : 0;
   const ticks = before + (s.status === 'running' ? s.tick : s.endTick);
   if (clock) clock.textContent = formatTime(ticks * MS_PER_TICK, true);
-  if (left) left.textContent = `${ghostsLeft(s)} ghost${ghostsLeft(s) === 1 ? '' : 's'} left · +${formatSeconds(penaltyForNight())} gadgets`;
+  if (left) left.textContent = `${S.replaying ? 'Replay · ' : ''}${floorName(S.floor)} · ${ghostsLeft(s)} left · +${formatSeconds(penaltyForNight())}`;
 };
 
 const penaltyForNight = (): number => {
@@ -1038,7 +1034,7 @@ const enterGrab = (keep = false) => {
   renderGrabHud();
   checkpoint();
   draw();
-  hint(`Tap up to ${m.carry} gadgets to carry upstairs. Anything you leave stays down here.`, 'info', 0);
+  hint(`Tap up to ${m.carry} gadgets to carry upstairs.`, 'info', 0);
 };
 
 const renderGrabHud = () => {
@@ -1046,16 +1042,13 @@ const renderGrabHud = () => {
   if (!m || !S.board1) return;
   const kinds = carried();
   const bagLeft = bagLeftAfter(m, S.board1);
+  const carryText = kinds.length ? kinds.map((k) => GADGETS[k].name).join(', ') : 'nothing';
   hud.innerHTML = `
-    <div class="floor-tag"><span class="wave">Between waves · grab your gadgets</span><span>Carrying <b>${kinds.length}/${m.carry}</b></span></div>
-    <p class="grab-list">${
-      kinds.length > 0
-        ? kinds.map((k) => `<span class="badge">${GADGETS[k].name}</span>`).join(' ')
-        : '<span class="muted">Nothing yet. Tap the gadgets you placed.</span>'
-    }<span class="muted"> · ${bagLeft} still in your bag</span></p>
-    <div class="actions">
-      <button class="btn" id="peek">Upstairs arrivals</button>
-      <button class="btn primary" id="upstairs" ${!bagLeft && !kinds.length ? 'disabled' : ''}>${!bagLeft && !kinds.length ? 'Pick up a gadget first' : 'Head upstairs'}</button>
+    <div class="actions planning-actions">
+      <button class="btn" id="peek" aria-label="Ghost Register" title="Ghost Register">${planIcon('book')}</button>
+      <span class="room-name grab-status" aria-label="Carrying ${carryText}, ${kinds.length} of ${m.carry}. ${bagLeft} left in your bag.">
+        <span>Carry <b>${kinds.length}/${m.carry}</b> · Bag ${bagLeft}</span></span>
+      <button class="btn primary" id="upstairs" ${!bagLeft && !kinds.length ? 'disabled' : ''}>${!bagLeft && !kinds.length ? 'Grab a gadget' : 'Head upstairs'}</button>
     </div>`;
   $('peek').onclick = showRegister;
   $('upstairs').addEventListener('click', () => {
