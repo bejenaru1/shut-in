@@ -449,15 +449,7 @@ const onPlanTap = (x: number, y: number) => {
     S.hover = { x, y };
     selection = { type: 'tile', x, y };
     renderInspector();
-    if (!$('inspector').hidden) { hideHint(); draw(); return; }
-    const r = m.floors[S.floor];
-    const opening = r.openings[openingIndexAt(r, x, y)];
-    const placed = board.gadgets.get(c);
-    const piece = pieceAt(board, x, y);
-    const label = opening?.kind ?? placed ?? piece?.kind ?? (board.planks.has(c) ? 'Barricade' : x === r.bed.x && y === r.bed.y ? floorName(S.floor) + ' hiding place' : x === 0 || y === 0 || x === 9 || y === 11 ? 'Wall' : 'Floor');
-    const coverage = [...board.gadgets].filter(([cell, kind]) => Math.hypot(cellX(cell)-x, cellY(cell)-y) <= gadgetRange(kind, r.modifier) / UNIT).map(([, kind]) => GADGETS[kind].name);
-    if (label === 'Floor') { hideHint(); draw(); return; }
-    hint(label + ' · ' + (coverage.length ? 'Covered by ' + coverage.join(', ') : 'Outside gadget coverage'), 'info', 2800);
+    hideHint();
     draw();
     return;
   }
@@ -501,13 +493,7 @@ const onPlanTap = (x: number, y: number) => {
       return;
     }
     case 'break': {
-      if (!piece) {
-        hint('Tap a piece of furniture to break it into planks.');
-        return;
-      }
-      if (tryCommit([...ops, { op: 'break', id: piece.id }], 'break')) {
-        hint(`Broke it down: +${piece.w * piece.h} plank${piece.w * piece.h > 1 ? 's' : ''}.`, 'info', 2000);
-      }
+      if (piece) tryCommit([...ops, { op: 'break', id: piece.id }], 'break');
       return;
     }
     case 'clear': {
@@ -742,8 +728,8 @@ const enterUpstairsPlan = () => {
   const c = carried();
   hint(
     S.warmup ? 'The bedroom is boarded. Select Lantern and tap its glowing outline.' : c.length > 0
-      ? `Upstairs. You carried ${c.map((k) => GADGETS[k].name).join(' and ')}: place them again for free. Ghosts will also come up the stairs.`
-      : 'Upstairs. Ghosts will come through the windows and up the stairs.',
+      ? 'Upstairs. Carried gadgets are free to place. Ghosts come up the stairs too.'
+      : 'Upstairs. Ghosts come up the stairs too.',
     'info',
     5000
   );
@@ -1232,7 +1218,9 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
         : `<p class="small">Couldn’t save this run. Check your connection.</p>`;
   const prev = S.previousBest;
   const delta = (value: number, baseline: number) => value === baseline ? 'unchanged' : formatSeconds(Math.abs(value - baseline)) + (value < baseline ? ' less' : ' more');
-  const comparison = !S.practice && clear && prev ? `Compared with your previous best: ${delta(result.penaltyMs, prev.penaltyMs)} gadget time, ${delta(result.clearMs, prev.clearMs)} clearing time.` : '';
+  const comparison = !S.practice && clear && prev
+    ? result.penaltyMs === prev.penaltyMs && result.clearMs === prev.clearMs ? 'Same as your previous best.' : `Against your previous best: ${delta(result.penaltyMs, prev.penaltyMs)} gadget time, ${delta(result.clearMs, prev.clearMs)} clearing time.`
+    : clear && !S.practice ? 'Next try, reuse a gadget upstairs to beat this time.' : '';
   const pending = !S.practice && !res?.ok;
   const best = res && res.ok ? res.best : init.best;
   const hist = res && res.ok ? res.hist : null;
@@ -1242,20 +1230,11 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
       <h2>${clear ? 'You survived the night' : result.floor === 1 ? 'The parlour fell' : 'They got upstairs'}</h2>
       ${
         clear && result.lockMs !== null
-          ? `<div class="big-time">${formatTime(result.lockMs, true)}</div>
-             <div class="breakdown">${formatTime(result.clearMs, true)} for both waves + ${formatSeconds(result.penaltyMs)} gadgets<br>${result.gadgets} gadget${result.gadgets === 1 ? '' : 's'} out of your bag</div>`
+          ? `<div class="big-time">${formatTime(result.lockMs, true)}</div>`
           : `<div class="breakdown">Wave ${result.floor} of 2 · lasted ${formatTime(result.clearMs, true)} · ${result.rested} of ${result.totalGhosts} ghosts laid to rest</div>${lostSim ? lossReason(lostSim) : ''}`
       }
       ${rankLine}
-      ${clear && !prev && !S.practice ? '<p class="small">Both floors held. On your next try, reuse a gadget upstairs to see if you can beat this time.</p>' : ''}
       ${comparison ? `<p class="small">${comparison}</p>` : ''}
-      ${badges.length ? `<div class="badges">${badges.map((b) => `<span class="badge">${b}</span>`).join('')}</div>` : ''}
-      ${best ? `<p class="small">Your best tonight: ${formatTime(best.lockMs, true)}${m.par !== null ? ` · Par ${formatTime(m.par, true)}` : ''}</p>` : ''}
-      ${
-        hist && (res && res.ok ? res.players : 0) >= 5
-          ? `<div class="hists">${histHtml('Gadget time', hist.penalty, hist.minePenalty, hist.penaltyStep)}${histHtml('Clear time', hist.clear, hist.mineClear, hist.clearStep)}</div>`
-          : ''
-      }
       <div class="actions">
         ${
           pending ? `<button class="btn primary" id="retry-save">Retry saving this run</button>` : S.practice
@@ -1269,7 +1248,18 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
         ${!clear && !pending ? `<button class="btn" id="breach">Watch the breach</button><button class="btn" id="floor-practice">Practice this floor</button>` : ''}
         <button class="btn" id="replay">Watch replay</button>
       </div>
+      <details class="result-details">
+        <summary>Details</summary>
+        ${clear && result.lockMs !== null ? `<div class="breakdown">${formatTime(result.clearMs, true)} for both waves + ${formatSeconds(result.penaltyMs)} gadgets<br>${result.gadgets} gadget${result.gadgets === 1 ? '' : 's'} out of your bag</div>` : ''}
+        ${badges.length ? `<div class="badges">${badges.map((b) => `<span class="badge">${b}</span>`).join('')}</div>` : ''}
+        ${best ? `<p class="small">Your best tonight: ${formatTime(best.lockMs, true)}${m.par !== null ? ` · Par ${formatTime(m.par, true)}` : ''}</p>` : ''}
+        ${
+          hist && (res && res.ok ? res.players : 0) >= 5
+            ? `<div class="hists">${histHtml('Gadget time', hist.penalty, hist.minePenalty, hist.penaltyStep)}${histHtml('Clear time', hist.clear, hist.mineClear, hist.clearStep)}</div>`
+            : ''
+        }
       ${init.yesterday ? `<div class="yesterday"><figure><canvas id="yday"></canvas><figcaption>Parlour</figcaption></figure><figure><canvas id="yday-up"></canvas><figcaption>Bedroom</figcaption></figure><p><b>Yesterday’s best house</b><br>u/${init.yesterday.username} · ${formatTime(init.yesterday.lockMs, true)}</p></div>` : ''}
+      </details>
     </div>`;
   overlay.classList.remove('hidden');
   document.getElementById('breach')?.addEventListener('click', startBreach);
@@ -1289,13 +1279,19 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
     if (!r.ok) shareBtn.removeAttribute('disabled');
     shareBtn.textContent = r.ok ? 'Posted ✓' : r.message;
   });
+  const details = overlay.querySelector<HTMLDetailsElement>('.result-details');
+  if (details && details.children.length === 1) details.remove();
   const yday = document.getElementById('yday');
-  if (init.yesterday && yday instanceof HTMLCanvasElement) {
+  if (details && init.yesterday && yday instanceof HTMLCanvasElement) {
     const y = init.yesterday;
     const ground = y.mansion.floors[0];
     const up = $('yday-up') as HTMLCanvasElement;
-    requestAnimationFrame(() => drawStatic(up, y.mansion.floors[1], applyPlan(y.mansion.floors[1], y.plan.ops[1]).board));
-    requestAnimationFrame(() => drawStatic(yday, ground, applyPlan(ground, y.plan.ops[0]).board));
+    // Closed details have no size, so draw yesterday's house when they open.
+    details.addEventListener('toggle', () => {
+      if (!details.open) return;
+      drawStatic(up, y.mansion.floors[1], applyPlan(y.mansion.floors[1], y.plan.ops[1]).board);
+      drawStatic(yday, ground, applyPlan(ground, y.plan.ops[0]).board);
+    });
   }
 };
 
