@@ -44,7 +44,7 @@ npx.cmd eslint "src/**/*.{ts,tsx}"
 npx.cmd vite build
 ```
 ```powershell
-npx.cmd esbuild tools/simcheck.ts --bundle --platform=node --format=esm --outfile=dist/simcheck.mjs; node dist/simcheck.mjs 7
+npm.cmd run simcheck
 ```
 The last one checks the game rules still work (must print `ALL SOLVED`).
 

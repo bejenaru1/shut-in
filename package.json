@@ -12,6 +12,7 @@
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "login": "devvit login",
     "prettier": "prettier --write .",
+    "simcheck": "node node_modules/@devvit/build-pack/node_modules/esbuild/bin/esbuild tools/simcheck.ts --bundle --platform=node --format=esm --outfile=dist/simcheck.mjs --log-level=warning && node dist/simcheck.mjs 7",
     "test:types": "tsc --build",
     "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test \"src/**/*.test.ts\""
   },
