@@ -123,6 +123,11 @@ button {
 #options-button { width: 44px; height: 44px; color: var(--warm); }
 #options-button svg, #game-options svg { width: 20px; height: 20px; flex: none; }
 #game-options { position: fixed; inset: 54px 10px auto auto; margin: 0; width: min(245px, 90vw); max-height: calc(100dvh - 64px); overflow: auto; padding: 8px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px #070b15aa; }
+.quick-guide { padding: 6px 10px 12px; border-bottom: 1px solid var(--line); }
+.quick-guide h2 { margin: 0 0 8px; font-size: 17px; color: var(--warm); }
+.quick-guide ol { margin: 0; padding-left: 1.35em; font: 14px/1.35 var(--body); }
+.quick-guide li + li { margin-top: 6px; }
+.quick-guide li::marker { color: var(--warm); }
 #game-options button, #game-options label { box-sizing: border-box; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 5px 10px; border: none; background: transparent; border-radius: 5px; font: 14px var(--body); text-align: left; cursor: pointer; }
 #game-options [hidden] { display: none; }
 #game-options button:hover, #game-options label:hover { background: var(--panel-2); }
