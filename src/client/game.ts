@@ -360,7 +360,7 @@ function renderInspector() {
 
   let name: string;
   let detail = '';
-  let icon = '';
+  let icon: Tool | null = null;
   let arrivals = '';
   let action: { label: string; run: () => void } | undefined;
   if (selection.type === 'tool') {
@@ -421,7 +421,7 @@ function renderInspector() {
     }
   }
   card.hidden = false;
-  card.innerHTML = `${icon ? `<canvas class="item-icon" data-ico="${icon}" aria-hidden="true"></canvas>` : ''}
+  card.innerHTML = `${icon ? `<span class="item-icon">${itemIcon(icon)}</span>` : ''}
     <div class="item-info"><strong>${name}</strong>
     ${detail ? `<span>${detail}</span>` : ''}
     ${arrivals ? `<div class="item-arrivals">${arrivals}</div>` : ''}</div>
@@ -568,14 +568,18 @@ const showRegister = () => {
   paintIcons(book);
 };
 
+// Inventory illustrations share a dark contour so the shapes read on small buttons.
+const itemArt: Record<Tool, string> = {
+  plank: `<g transform="rotate(-32 16 16)"><path fill="#97603d" d="M3 10l25-1 1 11-25 2z"/><path fill="#daa36c" d="M3 9l25-1v10L3 20z"/><path fill="none" stroke="#925f3e" d="m9 13 12-1m-9 4 8-1"/><g fill="#434858"><circle cx="6.5" cy="14" r="1.3"/><circle cx="25" cy="12" r="1.3"/></g></g>`,
+  lantern: `<path fill="none" stroke="#e8bd82" stroke-width="2.6" d="M11 9V7a5 5 0 0 1 10 0v2"/><path fill="#b37344" d="m8 10 4-3h8l4 3-2 3H10z"/><path fill="#ffdb85" d="M10 12h12l2 13-8 3-8-3z"/><path fill="#f18a38" stroke="none" d="M12 23q-1-3 3-8 0 4 2 4l1-2q6 9-3 9z"/><path fill="none" stroke="#79513d" d="m11 13 1 11m9-11-1 11"/><path fill="#c39158" d="m7 24 9 2 9-2-2 5H9z"/>`,
+  bell: `<g transform="rotate(18 16 16)"><path fill="#a7654b" d="M14 11V4q2-3 4 0v7z"/><circle cx="16" cy="26" r="3" fill="#eeb972"/><path fill="#d59e48" d="M5 23c6-4 4-12 9-14h4c6 2 4 10 9 14l-1 2H6z"/><path fill="#ffe39a" stroke="none" d="M11 20q2-9 5-9-1 7-2 10z"/><path fill="#795136" d="M5 24q11-3 22 0-11 4-22 0z"/></g>`,
+  salt: `<path fill="#bcd5dc" d="m5 15 5-5 3 1 4-6 5 5 2-1 4 6z"/><path fill="#fff6df" stroke="none" d="m9 14 3-3 3 2 3-5 3 4 3 2z"/><path fill="#539c9a" d="M2 15q14 4 28 0-2 12-14 13Q5 27 2 15z"/><path fill="none" stroke="#a8e2c8" d="M4 17q12 4 24 0"/><path fill="#397072" d="m11 26 10-1 1 4H10z"/>`,
+  shove: `<path fill="#996345" d="M13 10h14v15H13z"/><path fill="#cf9360" d="m11 8 15-2 3 4-16 2z"/><path fill="#674936" d="m13 25 3-1v4h-3zm11 0 3-1v4h-3z"/><path fill="none" stroke="#d7aa72" d="m16 16 8-1m-8 5 8-1"/><path fill="#b6d6bd" d="M2 14h5v-4l7 8-7 7v-4H2z"/>`,
+  break: `<g transform="rotate(36 16 16)"><path fill="#bf8253" d="M14 10h4l1 18q-3 4-6 0z"/><path fill="#99a9af" d="M6 6h12q6 0 8 6l-6-2-3 3h-6v-2H6z"/><path fill="#dfd7b9" d="M5 5h5v8H5z"/></g><path fill="#e7ab65" stroke="none" d="m3 16 4 2-2 2zm1 8 5-3-1 4z"/>`,
+  clear: `<g transform="rotate(-32 16 16)"><path fill="#d99d94" d="M4 11q0-2 2-2h19q2 0 2 2v9H4z"/><path fill="#a66c70" d="M4 19h23l-2 4H6z"/><path fill="#f1d9aa" d="M4 11q0-2 2-2h6v11H4z"/></g><path fill="none" stroke="#c7c6ad" d="m18 26 9 0m-6 3h4"/>`,
+};
+const itemIcon = (tool: Tool) => `<svg class="inventory-art" viewBox="0 0 32 32" aria-hidden="true" stroke="#372a2b" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${itemArt[tool]}</svg>`;
 const planningPaths = {
-  "plank": "M3 15 17 3l4 5L7 20z M7 15l1 1 M16 7l1 1 M9 13l5-4",
-  "lantern": "M9 6V5a3 3 0 0 1 6 0v1 M7 7h10l2 12H5z M8 21h8 M10 9l-1 7h6l-1-7 M12 12v2",
-  "bell": "M5 17h14l-2-3v-3a5 5 0 0 0-10 0v3z M10 20q2 2 4 0 M12 4V2",
-  "salt": "M3 12h18q-1 7-9 7t-9-7z M8 21h8 M6 9l2-2 3 2 3-3 4 3 M12 3h.1",
-  "shove": "M3 8h8v10H3z M5 11h4 M5 15h4 M13 13h8 M17 9l4 4-4 4",
-  "break": "M3 6l8-4 1 7-4 1 2 3-5 2z M12 12l3 2 2-3 4 8-8 3z M16 6l2-3 M19 8l3-1",
-  "clear": "m3 14 9-10 8 7-9 10H9z M7 10l8 7 M11 21h10",
   "undo": "M8 5 3 10l5 5 M4 10h10a6 6 0 0 1 0 12",
   "book": "M12 6Q8 3 3 4v14q5-1 9 2 4-3 9-2V4q-5-1-9 2z M12 6v14",
   "menu": "M4 6h16 M4 12h16 M4 18h16"
@@ -648,7 +652,7 @@ const renderPlanHud = () => {
     else if (t.id === 'shove') cost = `${board.shovesLeft} left`;
     const badge = cost.replace(' left', '').replace(' s', '').replace('carried', '↻');
     return `<button class="tool" data-tool="${t.id}" aria-label="${t.label}${cost ? ', ' + cost : ''}" title="${t.label}" aria-pressed="${!S.inspect && S.tool === t.id}">
-      ${planIcon(t.id)}${badge ? `<small aria-hidden="true">${badge}</small>` : ''}</button>`;
+      ${itemIcon(t.id)}${badge ? `<small aria-hidden="true">${badge}</small>` : ''}</button>`;
   }).join('');
   const noGadgets = board.gadgets.size === 0;
   const out = left <= 0 && !S.practice && S.floor === 0 && !S.attemptId;

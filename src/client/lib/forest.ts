@@ -406,20 +406,47 @@ const drawWalls = (c: CanvasRenderingContext2D, l: Layout) => {
   c.rect(h.x, h.y, h.w, h.h);
   c.rect(h.x + s, h.y + s, h.w - 2 * s, h.h - 2 * s);
   c.clip('evenodd');
-  // log wall: dark timber with lighter cut tops
-  c.fillStyle = '#2b201c';
+  // Two staggered courses run along each face. The room cache holds the
+  // mortar, chipped edges and mineral flecks across animation frames.
+  c.fillStyle = '#303032';
   c.fillRect(h.x, h.y, h.w, h.h);
-  const logs = 3;
-  for (let i = 0; i < logs; i++) {
-    const inset = (s / logs) * i;
-    c.strokeStyle = i === 0 ? '#4a3a30' : 'rgba(90,70,56,0.65)';
-    c.lineWidth = Math.max(1, s * 0.05);
-    c.strokeRect(h.x + inset + s / logs / 2, h.y + inset + s / logs / 2, h.w - 2 * inset - s / logs, h.h - 2 * inset - s / logs);
+  const stones = ['#66625c', '#5a5958', '#646361', '#605c57', '#585759'];
+  const rng = createRng('foundation');
+  const origins = [
+    [h.x, h.y, 0, COLS], [h.x + h.w, h.y, Math.PI / 2, ROWS],
+    [h.x + h.w, h.y + h.h, Math.PI, COLS], [h.x, h.y + h.h, -Math.PI / 2, ROWS],
+  ];
+  for (const [x, y, angle, length] of origins as [number, number, number, number][]) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.scale(s, s);
+    for (let course = 0; course < 2; course++) {
+      const top = 0.08 + course * 0.43;
+      const first = course === 0 ? 0 : -0.56;
+      for (let start = first; start < length; start += 1.16) {
+        const left = Math.max(0, start + 0.025);
+        const right = Math.min(length, start + 1.13);
+        if (right - left < 0.08) continue;
+        const bottom = top + 0.39;
+        c.fillStyle = rng.pick(stones);
+        c.beginPath();
+        c.moveTo(left + 0.055, top); c.lineTo(right - 0.06, top);
+        c.lineTo(right, top + 0.055); c.lineTo(right - 0.015, bottom - 0.035);
+        c.lineTo(right - 0.065, bottom); c.lineTo(left, bottom - 0.02);
+        c.lineTo(left, top + 0.06); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(222,216,190,.25)';
+        c.fillRect(left + 0.065, top + 0.012, right - left - 0.13, 0.024);
+        c.fillStyle = 'rgba(27,25,31,.33)';
+        c.fillRect(left + 0.035, bottom - 0.045, right - left - 0.09, 0.04);
+        for (let j = 0; j < 5; j++) {
+          c.fillStyle = j % 2 ? '#ffffff12' : '#1b192221';
+          c.fillRect(left + rng.next() * (right - left - 0.07), top + 0.07 + rng.next() * 0.21, 0.045, 0.022);
+        }
+      }
+    }
+    c.restore();
   }
-  // beams every two tiles
-  c.fillStyle = '#1a1310';
-  for (let x = 2; x < COLS - 1; x += 2) c.fillRect(h.x + x * s - s * 0.06, h.y, s * 0.12, h.h);
-  for (let y = 2; y < ROWS - 1; y += 2) c.fillRect(h.x, h.y + y * s - s * 0.06, h.w, s * 0.12);
   c.restore();
   // corner posts
   c.fillStyle = '#3a2b24';
@@ -449,30 +476,40 @@ const drawWalls = (c: CanvasRenderingContext2D, l: Layout) => {
 const drawOpenings = (c: CanvasRenderingContext2D, l: Layout, room: Room) => {
   const s = l.size;
   for (const o of room.openings) {
+    const horiz = o.oy !== 0;
     const px = l.ox + o.x * s;
     const py = l.oy + o.y * s;
-    const horiz = o.oy !== 0; // opening in the top or bottom wall
     if (o.kind === 'stairs') {
       drawStairwell(c, px, py, s);
     } else if (o.kind === 'door') {
-      // threshold
-      c.fillStyle = '#1a120d';
-      c.fillRect(px + s * 0.04, py + s * 0.04, s * 0.92, s * 0.92);
-      // door slab of vertical boards
-      c.fillStyle = '#7a5434';
-      c.fillRect(px + s * 0.12, py + s * 0.12, s * 0.76, s * 0.76);
-      c.fillStyle = 'rgba(40,22,10,0.55)';
-      for (let i = 1; i < 4; i++) {
-        if (horiz) c.fillRect(px + s * 0.12 + (s * 0.76 * i) / 4, py + s * 0.12, 1, s * 0.76);
-        else c.fillRect(px + s * 0.12, py + s * 0.12 + (s * 0.76 * i) / 4, s * 0.76, 1);
+      c.save();
+      c.translate(px + s / 2, py + s / 2);
+      c.rotate(Math.atan2(o.ox, -o.oy));
+      c.scale(s / 32, s / 32);
+      c.translate(-16, -16);
+      // An arched casing and light sill distinguish an opening at board scale.
+      const arch = (left: number, right: number, base: number, crown: number) => {
+        const shoulder = crown + (right - left) * 0.32;
+        c.beginPath(); c.moveTo(left, base); c.lineTo(left, shoulder);
+        c.bezierCurveTo(left, crown - 2, right, crown - 2, right, shoulder);
+        c.lineTo(right, base); c.closePath(); c.fill();
+      };
+      c.fillStyle = '#33232a'; arch(1, 31, 31, 1);
+      c.fillStyle = '#c49a68'; arch(3, 29, 30, 3);
+      const oak = c.createLinearGradient(5, 5, 26, 25);
+      oak.addColorStop(0, '#b67c4b'); oak.addColorStop(0.5, '#895437'); oak.addColorStop(1, '#68432f');
+      c.fillStyle = oak; arch(5, 27, 29, 5);
+      for (const y of [11, 20]) {
+        for (const x of [8, 17]) {
+          c.fillStyle = '#593824'; c.fillRect(x, y, 7, 7);
+          c.fillStyle = '#b88051'; c.fillRect(x + 1, y + 1, 5, 5);
+          c.fillStyle = '#835638'; c.fillRect(x + 1, y + 2, 4, 4);
+        }
       }
-      c.fillStyle = '#3c2716';
-      if (horiz) c.fillRect(px + s * 0.12, py + s * 0.45, s * 0.76, s * 0.1);
-      else c.fillRect(px + s * 0.45, py + s * 0.12, s * 0.1, s * 0.76);
-      c.fillStyle = '#d8b46a';
-      c.beginPath();
-      c.arc(px + s * (horiz ? 0.75 : 0.5), py + s * (horiz ? 0.5 : 0.75), s * 0.05, 0, Math.PI * 2);
-      c.fill();
+      c.fillStyle = '#493832'; c.fillRect(23, 15, 3, 6);
+      c.fillStyle = '#ffda85'; c.beginPath(); c.arc(24, 17, 1.65, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#cfb084'; c.fillRect(2, 29, 28, 2);
+      c.restore();
     } else {
       c.fillStyle = '#16100c';
       c.fillRect(px + s * 0.06, py + s * 0.06, s * 0.88, s * 0.88);
