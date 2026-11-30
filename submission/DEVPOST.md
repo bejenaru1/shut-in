@@ -98,11 +98,11 @@ I learned how much a game depends on testing with real numbers instead of feelin
 | File | Caption |
 |---|---|
 | `media/01-feed-post-wide.png` | The daily post in the Reddit feed |
-| `media/02-parlour-plan.png` | Planning the parlour: planks, gadgets and the ghosts' predicted paths |
-| `media/03-parlour-night.png` | Wave 1: Twins at the door, a Shade waiting outside the boarded door |
-| `media/04-grab-your-gadgets.png` | Between the waves: grab 2 gadgets to carry upstairs |
-| `media/05-bedroom-plan.png` | Planning the bedroom, ghosts also come up the stairs |
-| `media/06-bedroom-night.png` | Wave 2 in the bedroom |
+| `media/02-parlour-plan.png` | Planning the parlour: tap a door to see who comes through it and their path |
+| `media/03-parlour-night.png` | Wave 1: a Wisp at the boarded window, another one inside |
+| `media/04-grab-your-gadgets.png` | Between the waves: grab up to 2 gadgets to carry upstairs |
+| `media/05-bedroom-plan.png` | Planning the bedroom: the carried Bell is free, and ghosts also come up the stairs |
+| `media/06-bedroom-night.png` | Wave 2: a Banshee in the bedroom |
 | `media/07-results.png` | Results: Lockdown Time, rank and streak |
 
 ---

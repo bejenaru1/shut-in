@@ -1220,7 +1220,7 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
   const delta = (value: number, baseline: number) => value === baseline ? 'unchanged' : formatSeconds(Math.abs(value - baseline)) + (value < baseline ? ' less' : ' more');
   const comparison = !S.practice && clear && prev
     ? result.penaltyMs === prev.penaltyMs && result.clearMs === prev.clearMs ? 'Same as your previous best.' : `Against your previous best: ${delta(result.penaltyMs, prev.penaltyMs)} gadget time, ${delta(result.clearMs, prev.clearMs)} clearing time.`
-    : clear && !S.practice ? 'Next try, reuse a gadget upstairs to beat this time.' : '';
+    : clear && !S.practice ? 'Fewer gadgets or a quicker night will lower your time.' : '';
   const pending = !S.practice && !res?.ok;
   const best = res && res.ok ? res.best : init.best;
   const hist = res && res.ok ? res.hist : null;
