@@ -107,15 +107,12 @@ And on Sundays, the **Master of the House** shows up: toughness 30, and it smash
 
 ```mermaid
 flowchart LR
-  subgraph post["Reddit post"]
-    feed["Feed card<br/>splash.html"] -->|Play| game["Game<br/>game.html"]
-  end
-  game -->|"plan, then actions"| api["Server<br/>Hono on Devvit"]
-  api --> sim["Shared simulation<br/>replays the night"]
-  game --> sim2["Shared simulation<br/>plays the night"]
-  api --> redis[("Redis<br/>scores, streaks,<br/>locked builds")]
-  cron["Daily scheduler<br/>00:00 UTC"] --> api
-  api -->|"new post"| post
+  feed["Feed card<br/>in the Reddit feed"] -->|Play| game["Game screen<br/>canvas + Web Audio"]
+  game -->|"your plan and taps"| api["Server<br/>Hono on Devvit"]
+  game -.->|"plays the night"| sim{{"Shared simulation<br/>src/shared/game"}}
+  api -.->|"replays it to check"| sim
+  api <-->|"scores, streaks,<br/>locked builds"| redis[("Redis")]
+  cron["Daily scheduler<br/>00:00 UTC"] -->|"new house,<br/>new post"| api
 ```
 
 ### For moderators
