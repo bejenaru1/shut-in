@@ -1,0 +1,15 @@
+name: Idea or feedback
+description: A new ghost, a gadget, a twist for a weekday, or something that felt off.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      placeholder: A Thursday where the lights flicker and Lanterns only work half the time.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it make the game better?

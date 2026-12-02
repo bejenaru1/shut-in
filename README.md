@@ -1,38 +1,171 @@
-# Shut-In
+<p align="center">
+  <img src=".github/media/hero.png" alt="Shut-In: a lit house in a dark forest at night, with ghosts drifting in from the trees" width="100%">
+</p>
 
-A daily puzzle game for Reddit. Every night the subreddit gets the same old two-storey house. Ghosts are coming in. Hold the parlour downstairs through the first wave, grab up to two of your gadgets, then hold the bedroom upstairs through the second, with ghosts climbing the stairs too. Board up the openings, shove the furniture around, and use as few gadgets from your bag as you can.
+<p align="center">
+  <a href="https://www.reddit.com/r/shut_in_nights_dev"><img alt="Play on Reddit" src="https://img.shields.io/badge/play-r%2Fshut__in__nights__dev-f4cb82?style=for-the-badge&labelColor=1b2331&logo=reddit&logoColor=f4cb82"></a>
+  <img alt="Built with Devvit Web" src="https://img.shields.io/badge/built_with-Devvit_Web-f4cb82?style=for-the-badge&labelColor=1b2331">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-f4cb82?style=for-the-badge&labelColor=1b2331&logo=typescript&logoColor=f4cb82">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f4cb82?style=for-the-badge&labelColor=1b2331"></a>
+</p>
 
-Your score is your **Lockdown Time**: how long it takes to lay every ghost to rest, plus a time penalty for each gadget you used. Lower is better. Everyone plays the same room, so the results screen shows how your setup compares with the rest of the community.
+<p align="center">
+  <a href="https://www.reddit.com/r/shut_in_nights_dev"><b>Play tonight's house</b></a>
+  &nbsp;·&nbsp; <a href="#how-a-night-works">How it plays</a>
+  &nbsp;·&nbsp; <a href="#under-the-hood">Under the hood</a>
+  &nbsp;·&nbsp; <a href="#run-it-locally">Run it locally</a>
+</p>
 
-## How to play
+<br>
 
-1. **Plan** (no timer): tap to place planks, gadgets (Lantern, Bell, Salt Bowl), shove furniture one tile, or break furniture into planks.
-2. **Lock In**: the night starts. You can use your flashlight once to freeze ghosts, and spend spare planks to repair barricades.
-3. **Results**: your time, rank, streak, and how everyone else did. You get 3 tries per night; your best counts.
+<table>
+<tr>
+<td width="320" valign="top">
+<img src=".github/media/gameplay.gif" alt="A night in Shut-In: planning the parlour, the first wave, carrying gadgets upstairs and the results" width="300">
+</td>
+<td valign="top">
 
-Each weekday has a twist (Power Cut, Minimalist, Poltergeist Night, Moving Day, Shade Swarm, and a Sunday boss).
+### One house a day. Everyone gets the same one.
 
-While planning, every door and window shows which ghosts will come through it, and a dotted line shows the path they'd take with your current setup. Out of tries? **Practice past nights** replays any of the last seven rooms, unranked, as often as you like. Sound effects can be muted from the header. After a night you can **Watch replay**, and if a ghost got through, the results tell you which one, through which opening, and what tends to stop it. First-time players get a short welcome with an optional unranked warm-up on an easy night.
+**Shut-In** is a daily puzzle game that lives inside a Reddit post. Every night at midnight UTC a new old house appears, and the whole subreddit tries to survive it.
 
-## For moderators
+Board up the parlour and hold the first wave of ghosts from your armchair. Then grab two of your gadgets, climb the stairs and hold the bedroom while ghosts come through the windows and up the stairwell behind you.
 
-- Installing the app creates tonight's post automatically.
-- A new post is created every day at 00:00 UTC by the scheduler.
-- Moderators can also use the subreddit menu item **Post tonight's Shut-In room** (it won't create duplicates).
-- Players can tap **Post my result as a comment**, which posts a short comment from their own account (time only, no spoilers) under the pinned comment.
-- Players earn a streak flair (Candle, Lantern, Lighthouse, Dawn).
+Your score is your **Lockdown Time**: how long the night takes, plus a time cost for every gadget you used. Spend less, finish faster, climb the board.
 
-## Data
+|  |  |
+|---|---|
+| **Length** | A few minutes a night |
+| **Tries** | 3 a night, your best counts |
+| **Platform** | Reddit, on phone and desktop |
+| **New house** | Every day at 00:00 UTC |
 
-The app stores, per day: the room, each player's best time and attempt count, and a leaderboard. Per player: their streak. All keys expire after about a month. Scores are checked on the server by replaying the night, so they can't be faked. The ground-floor build is locked when a try starts and the upstairs build when wave 2 starts, so a try can't be re-planned after watching it. Logged-out viewers and old posts play unranked.
+</td>
+</tr>
+</table>
 
-## Development
+## How a night works
+
+| | Step | What you do |
+|:-:|---|---|
+| **1** | **Plan the parlour** | No timer. Board doors and windows, shove or break furniture, and place gadgets from your bag. Tap any door to see who comes through it and the path they'll take. |
+| **2** | **Lock in** | The first wave starts. You can freeze ghosts once with your flashlight and repair planks with spares. |
+| **3** | **Grab two gadgets** | If the parlour holds, pick up to two of the gadgets you placed. Carried gadgets cost nothing extra upstairs. |
+| **4** | **Hold the bedroom** | The second wave comes through the windows and up the stairs. Survive it and your Lockdown Time is posted. |
+
+New players get a short, unranked warm-up night. Old posts stay playable as archive nights, and you can watch a replay of every run, including the moment a ghost got through.
+
+## Your toolkit
+
+Your bag holds **4 gadgets** for the whole night (3 on Minimalist Wednesday, 5 on Sundays). Planks are free but limited.
+
+| | Item | Time cost | Reach | What it does |
+|:-:|---|:-:|:-:|---|
+| <img src=".github/media/icons/plank.png" width="48" alt=""> | **Plank** | free | – | Boards up a door, window, stairwell or tile. Ghosts have to break through. |
+| <img src=".github/media/icons/lantern.png" width="48" alt=""> | **Lantern** | +15 s | 3 tiles | A steady beam at one ghost at a time. |
+| <img src=".github/media/icons/bell.png" width="48" alt=""> | **Bell** | +12 s | 2 tiles | Chimes at every ghost nearby at once. |
+| <img src=".github/media/icons/salt.png" width="48" alt=""> | **Salt Bowl** | +8 s | 2.5 tiles | Ghosts in range move and break things at half speed. |
+
+## Who's coming
+
+| | Ghost | Toughness | Speed | Watch out for |
+|:-:|---|:-:|:-:|---|
+| <img src=".github/media/icons/wisp.png" width="48" alt=""> | **Wisp** | 3 | 1.0 tiles/s | The usual visitor. Breaks barricades. |
+| <img src=".github/media/icons/poltergeist.png" width="48" alt=""> | **Poltergeist** | 10 | 0.6 tiles/s | Slow and tough. Tears through barricades three times as fast. |
+| <img src=".github/media/icons/shade.png" width="48" alt=""> | **Shade** | 1 | 1.8 tiles/s | Glides over furniture, but can't get past planks. |
+| <img src=".github/media/icons/banshee.png" width="48" alt=""> | **Banshee** | 4 | 0.8 tiles/s | Her wail silences gadgets near her for a moment. |
+| <img src=".github/media/icons/twin.png" width="48" alt=""> | **Twins** | 5 | 0.8 tiles/s | When laid to rest, splits into two quick Wisplings. |
+
+And on Sundays, the **Master of the House** shows up: toughness 30, and it smashes barricades six times as fast as a Wisp.
+
+## A different night every day
+
+| Day | Night | Twist |
+|---|---|---|
+| Monday | Quiet Night | A gentle start to the week. |
+| Tuesday | Power Cut | Lanterns only reach 2 tiles. |
+| Wednesday | Minimalist | Every gadget costs 1.5× the time, and your bag holds 3. |
+| Thursday | Poltergeist Night | Extra Poltergeists. |
+| Friday | Moving Day | Extra shoves, heavier furniture. |
+| Saturday | Shade Swarm | Lots of fast Shades. |
+| Sunday | The Master of the House | Something big is coming. Your bag holds 5. |
+
+## Screenshots
+
+<p align="center">
+  <img src=".github/media/gallery.png" alt="Four phone screenshots: planning the parlour with a door inspected, the first wave, planning the bedroom with a carried Bell, and the results card" width="100%">
+</p>
+
+## Under the hood
+
+- **One simulation, run twice.** The game runs at a fixed 20 ticks per second with whole-number maths only, so the same plan always plays out the same way. The browser plays it for you, and the server replays it to check your score. A faked time simply doesn't match.
+- **Locked builds.** Your parlour is locked on the server when a try starts, and your bedroom when wave two starts. You can't watch a night and then quietly change the plan.
+- **Every house is solvable.** Each day's house comes from a seed (the date). A built-in solver plays it before anyone else does, sets the par time and rerolls any layout it can't beat.
+- **No image or sound files.** The forest, house, furniture, ghosts, music and sound effects are all drawn and synthesised in code, so the post loads fast inside Reddit.
+- **Built for the feed.** The feed post never traps your scroll, the game works at phone size with 44 px touch targets, and it respects reduced motion.
+- **Reddit-native.** Your snoovatar sleeps in the bed, streak flair (Candle, Lantern, Lighthouse, Dawn) grows each night you play, and you can post your time as a comment in one tap.
+
+```mermaid
+flowchart LR
+  subgraph post["Reddit post"]
+    feed["Feed card<br/>splash.html"] -->|Play| game["Game<br/>game.html"]
+  end
+  game -->|"plan, then actions"| api["Server<br/>Hono on Devvit"]
+  api --> sim["Shared simulation<br/>replays the night"]
+  game --> sim2["Shared simulation<br/>plays the night"]
+  api --> redis[("Redis<br/>scores, streaks,<br/>locked builds")]
+  cron["Daily scheduler<br/>00:00 UTC"] --> api
+  api -->|"new post"| post
+```
+
+### For moderators
+
+- Installing the app posts tonight's house right away, and a new post goes up every day at 00:00 UTC.
+- The subreddit menu has **Post tonight's Shut-In room** in case you need one now. It never makes duplicates.
+- Shared results go under the post's pinned comment, so the thread stays readable.
+
+### What it stores
+
+Per day: the house, each player's best time and number of tries, and the leaderboard. Per player: their streak. Everything expires after about a month. Logged-out viewers and old posts play unranked, and nothing is saved for them.
+
+### Project layout
 
 ```
+src/
+  client/         the post: feed card, game screen, canvas art, sound
+    lib/          render.ts (board), forest.ts (house and woods), music.ts, sound.ts
+  server/         Hono routes: start, upstairs, submit, share, daily post
+  shared/game/    rules shared by client and server
+    sim.ts        deterministic night simulation
+    daily.ts      the seeded house for each date
+    solver.ts     finds par and checks every house can be beaten
+tools/
+  simcheck.ts     plays a week of houses and checks they're all solved
+  readme-art.py   builds the images in this README
+```
+
+## Run it locally
+
+You need Node 24 or newer.
+
+```bash
 npm install
-npm run local      # browser-only preview at http://localhost:5174/game.html
-npm run dev        # Devvit playtest on your test subreddit (needs `npm run login`)
-npm run deploy     # type-check, lint, upload
+npm run local       # browser preview at http://localhost:5174/game.html, no Reddit needed
+npm run simcheck    # plays 7 days of houses; must print ALL SOLVED
+npm run dev         # playtest on your own test subreddit (run `npm run login` first)
 ```
 
-Game rules and tuning numbers live in `src/shared/game/config.ts`. The simulation (`src/shared/game/sim.ts`) is deterministic and runs on both the client and the server. `node` balance check: `npx esbuild tools/simcheck.ts --bundle --platform=node --format=esm --outfile=dist/simcheck.mjs && node dist/simcheck.mjs 14`.
+To ship a version to a subreddit, upload it and then install it:
+
+```bash
+npx devvit upload
+npx devvit install <your_subreddit> shut-in-nights
+```
+
+The full rules and numbers are in [`GAME_RULES.md`](GAME_RULES.md). Notes for coding agents are in [`AGENTS.md`](AGENTS.md).
+
+## Made for
+
+Reddit's **Game of the Day** hackathon, 2026.
+
+Released under the [MIT license](LICENSE).
