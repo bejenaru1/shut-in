@@ -588,10 +588,37 @@ function syncOptions() {
     ($(id) as HTMLInputElement).checked = value;
   }
 }
-options.addEventListener('beforetoggle', () => {
+const placeOptions = () => {
   syncOptions();
   options.style.right = Math.max(8, window.innerWidth - menuButton.getBoundingClientRect().right) + 'px';
-});
+};
+options.addEventListener('beforetoggle', placeOptions);
+
+// Older browsers (iOS 16 and earlier) have no popover support: open and close the menu by hand.
+if (!('popover' in HTMLElement.prototype)) {
+  options.classList.add('menu-fallback');
+  menuButton.setAttribute('aria-expanded', 'false');
+  const setOpen = (open: boolean) => {
+    if (open) placeOptions();
+    options.classList.toggle('open', open);
+    menuButton.setAttribute('aria-expanded', String(open));
+  };
+  options.showPopover = () => setOpen(true);
+  options.hidePopover = () => setOpen(false);
+  menuButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(!options.classList.contains('open'));
+  });
+  document.addEventListener('click', (e) => {
+    if (options.classList.contains('open') && !options.contains(e.target as Node)) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && options.classList.contains('open')) {
+      setOpen(false);
+      menuButton.focus();
+    }
+  });
+}
 $('reset').onclick = () => {
   if (S.phase !== 'plan' || S.starting) return;
   S.ops[S.floor] = [];
