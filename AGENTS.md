@@ -51,7 +51,15 @@ The last one checks the game rules still work (must print `ALL SOLVED`).
 ```powershell
 npx.cmd devvit playtest
 ```
-Runs the game on the private test subreddit r/shut_in_nights_dev (needs the user to be logged in).
+Runs the game on the test subreddit r/shut_in_nights_dev (needs the user to be logged in).
+
+To put a finished version on the subreddit, upload it and then install it. Upload alone does not change what the subreddit runs:
+```powershell
+npx.cmd devvit upload
+```
+```powershell
+npx.cmd devvit install shut_in_nights_dev shut-in-nights
+```
 
 ## Done means
 
