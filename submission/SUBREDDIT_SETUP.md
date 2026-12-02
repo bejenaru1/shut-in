@@ -16,7 +16,7 @@ Keep the subreddit under 200 members. The app is uploaded but not published, and
 
 - Banner: `submission/media/subreddit-banner-1920x384.png`
 - Colours: background `#151c2a`, highlight `#e7bd78` (same as the game panel)
-- Icon: a crop of the lit window or a ghost from the banner works well, square, 256 × 256
+- Icon: `submission/media/subreddit-icon-256.png` (the house from the banner, 256 × 256)
 
 ## 3. Post flair (Mod Tools → Post flair)
 
