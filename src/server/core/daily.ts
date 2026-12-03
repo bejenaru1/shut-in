@@ -28,6 +28,8 @@ export const keys = {
   /** Which night each all-time best was set on: user -> { dateKey, puzzleNo }. */
   allTimeNight: 'lb:all:night',
   allTimeSeeded: 'lb:all:seeded',
+  /** The pinned Hall of Fame post (kept for good). */
+  hallPost: 'hallpost',
   bestSetup: (d: string) => `bestsetup:${d}`,
   user: (u: string) => `user:${u}`,
 };
@@ -90,5 +92,40 @@ export const createDailyPost = async (dateKey = todayKey()) => {
   } catch (err) {
     console.error('Could not create the pinned comment', err);
   }
+  return { id: post.id, created: true };
+};
+
+export const isHallPost = () => context.postData?.kind === 'hall';
+
+/** Creates the Hall of Fame post once and pins it. Safe to call again: it only re-pins. */
+export const ensureHallPost = async () => {
+  const existing = await redis.get(keys.hallPost);
+  if (existing) {
+    try {
+      const post = await reddit.getPostById(existing as `t3_${string}`);
+      if (!post.removed) {
+        if (!post.stickied) await post.sticky(2);
+        return { id: existing, created: false };
+      }
+    } catch (err) {
+      console.error('Hall of Fame post missing, making a new one', err);
+    }
+  }
+  const reserved = await redis.set('posting:hall', 'pending', { nx: true, expiration: new Date(Date.now() + 120_000) });
+  if (reserved !== 'OK') throw new Error('The Hall of Fame is being posted. Check again shortly.');
+  const post = await reddit.submitCustomPost({
+    subredditName: context.subredditName,
+    title: 'Shut-In Hall of Fame: the fastest Lockdown Times ever',
+    entry: 'hall',
+    postData: { kind: 'hall' },
+    textFallback: { text: 'The best Lockdown Time each player has set on any night of Shut-In.' },
+  });
+  await redis.set(keys.hallPost, post.id);
+  try {
+    await post.sticky(2);
+  } catch (err) {
+    console.error('Could not pin the Hall of Fame post', err);
+  }
+  await redis.del('posting:hall');
   return { id: post.id, created: true };
 };

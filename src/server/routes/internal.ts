@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import type { OnAppInstallRequest, TriggerResponse, UiResponse } from '@devvit/web/shared';
+import type { OnAppInstallRequest, OnAppUpgradeRequest, TriggerResponse, UiResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
 import { todayKey } from '../../shared/game/daily';
-import { createDailyPost } from '../core/daily';
+import { createDailyPost, ensureHallPost } from '../core/daily';
 
 export const menu = new Hono();
 export const triggers = new Hono();
@@ -24,9 +24,38 @@ menu.post('/post-create', async (c) => {
   }
 });
 
+menu.post('/hall-create', async (c) => {
+  try {
+    const post = await ensureHallPost();
+    return c.json<UiResponse>(
+      {
+        showToast: post.created ? 'The Hall of Fame is posted and pinned.' : 'The Hall of Fame is already up and pinned.',
+        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id.replace('t3_', '')}`,
+      },
+      200
+    );
+  } catch (error) {
+    console.error(`Error creating the Hall of Fame: ${error}`);
+    return c.json<UiResponse>({ showToast: 'Failed to post the Hall of Fame' }, 400);
+  }
+});
+
+/** A new version was installed: make sure the Hall of Fame exists and is pinned. */
+triggers.post('/on-app-upgrade', async (c) => {
+  try {
+    const input = await c.req.json<OnAppUpgradeRequest>();
+    const post = await ensureHallPost();
+    return c.json<TriggerResponse>({ status: 'success', message: `Hall of Fame ${post.id} ready (trigger: ${input.type})` }, 200);
+  } catch (error) {
+    console.error(`Hall of Fame failed: ${error}`);
+    return c.json<TriggerResponse>({ status: 'error', message: 'Failed to post the Hall of Fame' }, 400);
+  }
+});
+
 triggers.post('/on-app-install', async (c) => {
   try {
     const input = await c.req.json<OnAppInstallRequest>();
+    await ensureHallPost().catch((err: unknown) => console.error('Hall of Fame failed', err));
     const post = await createDailyPost(todayKey());
     return c.json<TriggerResponse>(
       { status: 'success', message: `Daily post ${post.id} ready (trigger: ${input.type})` },

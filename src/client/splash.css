@@ -36,6 +36,23 @@ body { color: var(--paper); background: var(--ink); }
 }
 .play::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
 .play:disabled { opacity: .65; cursor: default; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 3px; }
+.buttons .play { flex: 1 1 auto; margin-top: 0; }
+.secondary {
+  min-height: 44px; padding: 6px 16px; border: 1px solid #907952; border-radius: 7px;
+  color: var(--paper); background: #232c3c; font: 650 14px system-ui, sans-serif; cursor: pointer;
+}
+.secondary:hover { background: #2c3749; }
+.secondary:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.secondary:disabled { opacity: .65; cursor: default; }
+/* Hall of Fame card */
+.podium { list-style: none; padding: 0; display: grid; gap: 4px; }
+.podium li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 14px; }
+.podium .pos { color: var(--brass); font-weight: 700; text-align: right; }
+.podium .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium small { display: block; color: var(--muted); font-size: 11px; }
+.podium time { font-weight: 650; font-variant-numeric: tabular-nums; }
+.podium:empty { display: none; }
 .play:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 @media (max-width: 560px) {
   .splash { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }

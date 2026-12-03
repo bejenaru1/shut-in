@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" type="text/css" href="splash.css" />
+    <title>Shut-In Hall of Fame</title>
+  </head>
+  <body>
+    <div class="splash">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="panel">
+        <p class="eyebrow" id="eyebrow">Every night so far</p>
+        <h1 class="title">Hall of Fame</h1>
+        <ol class="podium" id="podium" aria-label="Top three"></ol>
+        <p class="meta" id="meta">Loading the fastest times…</p>
+        <button class="play" id="open" disabled>
+          <span class="play-label">See the top 50</span>
+        </button>
+      </div>
+    </div>
+    <script type="module" src="hall.ts"></script>
+  </body>
+</html>

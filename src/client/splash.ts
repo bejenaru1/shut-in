@@ -27,6 +27,14 @@ play.addEventListener('click', (e) => {
   requestExpandedMode(e, 'game');
 });
 
+get('open-board').addEventListener('click', (e) => {
+  if (api.isLocal()) {
+    window.location.href = 'board.html';
+    return;
+  }
+  requestExpandedMode(e, 'board');
+});
+
 // Start the scene right away; the room info fills in when it arrives.
 loadAvatar();
 if (sceneEl instanceof HTMLCanvasElement) {

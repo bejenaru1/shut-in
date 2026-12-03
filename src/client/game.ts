@@ -1,4 +1,4 @@
-import type { BoardEntry, BoardScope, InitResponse, SubmitResponse } from '../shared/api';
+import type { BoardScope, InitResponse, SubmitResponse } from '../shared/api';
 import { GADGETS, GHOSTS, GHOST_BLURBS, MODIFIERS, MS_PER_TICK, UNIT, gadgetRange, gadgetPenalty } from '../shared/game/config';
 import { applyOp, applyPlan, cloneBoard, openingIndexAt, pieceAt, type Board, type Piece } from '../shared/game/board';
 import { centerOf, cellX, cellY, idx } from '../shared/game/grid';
@@ -15,6 +15,7 @@ import {
 } from '../shared/game/night';
 import type { Dir, GadgetKind, GhostKind, Mansion, NightAction, NightPlan, NightResult, PlanOp, Room } from '../shared/game/types';
 import * as api from './lib/api';
+import { mountBoard } from './lib/board';
 import {
   EFFECT_LIFE,
   cellFromPoint,
@@ -557,50 +558,14 @@ const showRegister = () => {
 // ---------- leaderboards ----------
 
 let boardScope: BoardScope = 'night';
-const escapeHtml = (v: string) => v.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
-
-const boardRow = (e: BoardEntry, mine: boolean) => {
-  const night = e.dateKey ? `<small>${e.puzzleNo ? `Night #${e.puzzleNo} · ` : ''}${shortDate(e.dateKey)}</small>` : '';
-  return `<li class="${mine ? 'me' : ''}"${mine ? ' aria-current="true"' : ''}>
-    <span class="pos">${e.rank}</span>
-    <span class="who"><span class="name">u/${escapeHtml(e.username)}${mine ? ' <em>you</em>' : ''}</span>${night}</span>
-    <time>${formatTime(e.lockMs, true)}</time></li>`;
-};
-
 /** Tonight's top 50, or the best time each player has set on any night. */
 async function showBoard(scope: BoardScope = boardScope) {
   const book = $('leaderboard') as HTMLDialogElement;
   boardScope = scope;
-  const tab = (s: BoardScope, label: string) =>
-    `<button type="button" data-scope="${s}" aria-pressed="${s === scope}">${label}</button>`;
-  book.innerHTML = `<header><span id="board-night">Lockdown Times</span>
-    <h2 id="board-title">Leaderboard</h2>
-    <div class="board-tabs" role="group" aria-label="Which leaderboard">${tab('night', 'This night')}${tab('all', 'All time')}</div>
-    <p id="board-blurb">${scope === 'all' ? 'Each player’s best time on any night. Some nights are harder than others.' : 'The 50 fastest times on this house.'}</p></header>
-    <div class="board-list" tabindex="0" aria-label="Leaderboard" aria-busy="true"><p class="board-empty">Loading…</p></div>
-    <form method="dialog"><button class="btn">Close</button></form>`;
-  book.querySelectorAll<HTMLButtonElement>('[data-scope]').forEach(btn => btn.onclick = () => {
-    if (btn.dataset.scope !== boardScope) void showBoard(btn.dataset.scope as BoardScope).then(() => book.querySelector<HTMLButtonElement>(`[data-scope="${boardScope}"]`)?.focus());
-  });
+  const done = mountBoard(book, scope, { footer: '<form method="dialog"><button class="btn">Close</button></form>' });
   if (!book.open) book.showModal();
-  const res = await api.leaderboard(scope).catch(() => null);
-  if (boardScope !== scope || !book.open) return;
-  const list = book.querySelector<HTMLElement>('.board-list');
-  if (!list) return;
-  list.removeAttribute('aria-busy');
-  if (!res || !res.ok) {
-    list.innerHTML = `<p class="board-empty">Couldn’t load the leaderboard. Check your connection.</p>`;
-    return;
-  }
-  if (scope === 'night') $('board-night').textContent = `Night #${res.puzzleNo} · ${shortDate(res.dateKey)}`;
-  else $('board-night').textContent = 'Every night so far';
-  const me = res.me?.username;
-  const inTop = res.entries.some(e => e.username === me);
-  list.innerHTML = res.entries.length
-    ? `<ol>${res.entries.map(e => boardRow(e, e.username === me)).join('')}
-        ${res.me && !inTop ? `<li class="gap" aria-hidden="true">···</li>${boardRow(res.me, true)}` : ''}</ol>
-       <p class="board-count">${res.players} ${res.players === 1 ? 'player' : 'players'} ranked</p>`
-    : `<p class="board-empty">${scope === 'all' ? 'No times yet.' : 'No one has survived this night yet. Be the first.'}</p>`;
+  await done;
+  boardScope = (book.dataset.scope as BoardScope) || scope;
 }
 
 // Inventory illustrations share a dark contour so the shapes read on small buttons.

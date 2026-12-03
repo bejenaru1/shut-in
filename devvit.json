@@ -10,6 +10,13 @@
       },
       "game": {
         "entry": "game.html"
+      },
+      "board": {
+        "entry": "board.html"
+      },
+      "hall": {
+        "inline": true,
+        "entry": "hall.html"
       }
     }
   },
@@ -32,11 +39,19 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "Post the Shut-In Hall of Fame",
+        "description": "Creates and pins the all-time leaderboard post, or re-pins it",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/hall-create"
       }
     ]
   },
   "triggers": {
-    "onAppInstall": "/internal/triggers/on-app-install"
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onAppUpgrade": "/internal/triggers/on-app-upgrade"
   },
   "scheduler": {
     "tasks": {

@@ -119,6 +119,7 @@ flowchart LR
 
 - Installing the app posts tonight's house right away, and a new post goes up every day at 00:00 UTC.
 - The subreddit menu has **Post tonight's Shut-In room** in case you need one now. It never makes duplicates.
+- A pinned **Hall of Fame** post shows the all-time leaderboard. It is created and pinned when the app is installed or updated, and **Post the Shut-In Hall of Fame** in the subreddit menu re-pins it if it gets unpinned.
 - Shared results go under the post's pinned comment, so the thread stays readable.
 
 ### What it stores

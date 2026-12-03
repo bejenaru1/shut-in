@@ -14,7 +14,7 @@ import { carriedKinds, runNight, validateGrab, validateGround, validateUpstairs 
 import type { NightPlan, PlanOp } from '../../shared/game/types';
 import { parseJson, toNightPlan, toPlanOps } from '../../shared/game/validate';
 import { todayKey } from '../../shared/game/daily';
-import { dateKeyForPost, getMansion, keys, TTL } from '../core/daily';
+import { dateKeyForPost, getMansion, isHallPost, keys, TTL } from '../core/daily';
 import {
   dailyHistogram,
   ensureBuckets,
@@ -201,7 +201,9 @@ api.post('/submit', async (c) => {
 });
 
 api.get('/leaderboard', async (c) => {
-  const scope = c.req.query('scope') === 'all' ? 'all' : 'night';
+  // With no scope asked for, the Hall of Fame post opens on all time and daily posts on tonight.
+  const asked = c.req.query('scope');
+  const scope = asked === 'all' || (!asked && isHallPost()) ? 'all' : 'night';
   const dateKey = await dateKeyForPost();
   const mansion = await getMansion(dateKey);
   if (scope === 'all') await seedAllTime(todayKey());

@@ -505,38 +505,6 @@ button {
 .register .btn { width: 100%; color: #fff0d7; background: #293347; }
 .register :focus-visible { outline-color: #8a491c; outline-offset: -2px; }
 
-.board-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 8px; }
-.board-tabs button {
-  min-height: 44px;
-  border: 1px solid #a98a62;
-  border-radius: 8px;
-  font: 600 14px var(--body);
-  color: #302820;
-  background: transparent;
-  cursor: pointer;
-}
-.board-tabs button[aria-pressed='true'] { color: #fff0d7; background: #293347; border-color: #293347; }
-.board-list { padding: 0 18px; overflow: auto; min-height: 0; }
-.board-list ol { list-style: none; margin: 0; padding: 0; }
-.board-list li {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 6px;
-  border-bottom: 1px solid #c9b998;
-}
-.board-list li:nth-child(-n + 3) .pos { color: #8a491c; font-weight: 700; }
-.board-list .pos { font-variant-numeric: tabular-nums; font-size: 14px; text-align: right; color: #584a3d; }
-.board-list .who { min-width: 0; font-size: 15px; }
-.board-list .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-list .who em { font-style: normal; font-size: 12px; color: #8a491c; }
-.board-list .who small { text-transform: none; font-size: 12px; }
-.board-list time { font: 600 16px var(--body); font-variant-numeric: tabular-nums; }
-.board-list li.me { background: #e7d3a6; border-radius: 6px; }
-.board-list li.gap { display: block; min-height: 0; text-align: center; color: #7c6a55; border: 0; }
-.board-empty, .board-count { margin: 14px 0; font-size: 14px; text-align: center; color: #584a3d; }
 
 .card h2 {
   margin: 0;
