@@ -15,6 +15,8 @@ export const keys = {
   groundBuild: (d: string, u: string, id: string) => `build1:${d}:${u}:${id}`,
   /** What was carried and the upstairs build, fixed when wave 2 starts. */
   upstairsBuild: (d: string, u: string, id: string) => `build2:${d}:${u}:${id}`,
+  /** Marks a try that was started after its night ended. */
+  lateTry: (d: string, u: string, id: string) => `late:${d}:${u}:${id}`,
   hist: (d: string) => `hist:${d}`,
   winningPlan: (d: string, u: string) => `winning-plan:${d}:${u}`,
   mansion: (d: string) => `mansion:${d}`,

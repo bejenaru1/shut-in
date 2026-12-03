@@ -39,7 +39,7 @@ const boot = async () => {
   }
   get('podium').innerHTML = res.entries.slice(0, 3).map(e => `<li>
     <span class="pos">${e.rank}</span>
-    <span class="name">u/${escapeHtml(e.username)}${e.dateKey ? `<small>${e.puzzleNo ? `Night #${e.puzzleNo} · ` : ''}${shortDate(e.dateKey)}</small>` : ''}</span>
+    <span class="name">u/${escapeHtml(e.username)}${e.dateKey ? `<small>${e.puzzleNo ? `Night #${e.puzzleNo} · ` : ''}${shortDate(e.dateKey)}${e.late ? ' · late' : ''}</small>` : ''}</span>
     <time>${formatTime(e.lockMs, true)}</time></li>`).join('');
   get('meta').textContent = res.players
     ? `${res.players} ${res.players === 1 ? 'player' : 'players'} ranked. Your best night counts.`

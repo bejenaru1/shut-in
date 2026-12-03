@@ -50,7 +50,7 @@ The Reddit side:
 - the results screen shows your rank and how your gadget time and clear time compare with everyone else that night;
 - your streak becomes your user flair (Candle, Lantern, Lighthouse, Dawn);
 - you can post your result as a comment under the daily post;
-- the app posts a new house every day at midnight UTC, and old posts stay playable as unranked archive nights;
+- the app posts a new house every day at midnight UTC, and old posts stay playable, with late times saved and tagged on that night's leaderboard;
 - first-time players get a short warm-up lesson, and logged-out visitors can still play unranked.
 
 ## How we built it

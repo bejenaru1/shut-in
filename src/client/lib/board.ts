@@ -10,7 +10,7 @@ export const boardRow = (e: BoardEntry, mine: boolean) => {
   const night = e.dateKey ? `<small>${e.puzzleNo ? `Night #${e.puzzleNo} · ` : ''}${shortDate(e.dateKey)}</small>` : '';
   return `<li class="${mine ? 'me' : ''}"${mine ? ' aria-current="true"' : ''}>
     <span class="pos">${e.rank}</span>
-    <span class="who"><span class="name">u/${escapeHtml(e.username)}${mine ? ' <em>you</em>' : ''}</span>${night}</span>
+    <span class="who"><span class="name">u/${escapeHtml(e.username)}${mine ? ' <em>you</em>' : ''}${e.late ? ' <em class="late" title="Set after the night ended">late</em>' : ''}</span>${night}</span>
     <time>${formatTime(e.lockMs, true)}</time></li>`;
 };
 
@@ -85,8 +85,8 @@ export async function mountBoard(root: HTMLElement, scope: BoardScope | undefine
        <p class="board-count">${res.players} ${res.players === 1 ? 'player' : 'players'} ranked</p>`
     : `<p class="board-empty">${res.scope === 'all' ? 'No times yet.' : 'No one has survived this night yet. Be the first.'}</p>`;
   if (res.scope === 'night' && res.dateKey !== todayKey()) {
-    // An old post: its board is closed, and runs here are practice.
-    list.insertAdjacentHTML('beforeend', `<div class="board-old"><p>This night is over, so runs here are practice and aren’t saved. Tonight’s house is ranked.</p>
+    // An old post: late times still go on this board.
+    list.insertAdjacentHTML('beforeend', `<div class="board-old"><p>This night is over. Times set now still count, tagged late.</p>
       <button type="button" class="btn board-tonight">Go to tonight’s house</button></div>`);
     wireTonightButton(list.querySelector('.board-tonight'));
   }

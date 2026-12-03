@@ -53,7 +53,7 @@ Your score is your **Lockdown Time**: how long the night takes, plus a time cost
 | **3** | **Grab two gadgets** | If the parlour holds, pick up to two of the gadgets you placed. Carried gadgets cost nothing extra upstairs. |
 | **4** | **Hold the bedroom** | The second wave comes through the windows and up the stairs. Survive it and your Lockdown Time is posted. |
 
-Every night has its own top 50, and an all-time board shows each player's best time and the night they set it. New players get a short, unranked warm-up night. Old posts stay playable as archive nights, and you can watch a replay of every run, including the moment a ghost got through.
+Every night has its own top 50, and an all-time board shows each player's best time and the night they set it. New players get a short, unranked warm-up night. Old posts stay playable: you get 3 tries on each past night too, and those times go on its leaderboard tagged late. You can watch a replay of every run, including the moment a ghost got through.
 
 ## Your toolkit
 
@@ -124,7 +124,7 @@ flowchart LR
 
 ### What it stores
 
-Per day: the house, each player's best time and number of tries, and that night's leaderboard. Per player: their streak. All of that expires after about a month. The all-time leaderboard keeps one row per player for good: their best time and the night they set it. Logged-out viewers and old posts play unranked, and nothing is saved for them.
+Per day: the house, each player's best time and number of tries, and that night's leaderboard. Per player: their streak. All of that expires after about a month. The all-time leaderboard keeps one row per player for good: their best time and the night they set it. Logged-out viewers play unranked, and nothing is saved for them. Times set on an old post are saved but tagged late, and don't count for streaks.
 
 ### Project layout
 

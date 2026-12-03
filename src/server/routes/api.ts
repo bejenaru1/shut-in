@@ -89,7 +89,9 @@ api.post('/start', async (c) => {
   const user = context.username;
   if (!user) return c.json<StartResponse>({ ok: false, message: 'Log in to play ranked. You can still play unranked.' });
   const dateKey = await dateKeyForPost();
-  if (dateKey !== todayKey()) return c.json<StartResponse>({ ok: false, message: 'This house is now open for unranked archive play.' });
+  // Old posts are playable and ranked too; their times are marked late.
+  const late = dateKey < todayKey();
+  if (dateKey > todayKey()) return c.json<StartResponse>({ ok: false, message: 'This house isn’t open yet.' });
   const req = await body(c);
   const id = attemptId(req.attemptId);
   if (!id) return c.json<StartResponse>({ ok: false, message: 'Reopen the game to start a recoverable try.' });
@@ -100,6 +102,7 @@ api.post('/start', async (c) => {
   if (!ground.ok) return c.json<StartResponse>({ ok: false, message: ground.error });
   const next = await reserveAttempt(dateKey, user, id);
   if (!next) return c.json<StartResponse>({ ok: false, message: 'No tries left tonight. Come back tomorrow.' });
+  if (late) await redis.set(keys.lateTry(dateKey, user, id), '1', { expiration: new Date(Date.now() + TTL * 1000) });
   // Lock the ground-floor build now, so it can't be changed after watching the night.
   const locked = toPlanOps(parseJson((await lockBuild(keys.groundBuild(dateKey, user, id), JSON.stringify(ops))) ?? undefined));
   if (!locked) throw new Error('Retry starting this try.');
@@ -182,10 +185,11 @@ api.post('/submit', async (c) => {
         clearMs: result.clearMs,
         penaltyMs: result.penaltyMs,
         gadgets: result.gadgets,
+        ...((await redis.get(keys.lateTry(dateKey, user, id))) ? { late: true } : {}),
       },
       plan
     );
-    if (best) await saveAllTime(user, best.lockMs, dateKey, mansion.puzzleNo);
+    if (best) await saveAllTime(user, best.lockMs, dateKey, mansion.puzzleNo, !!best.late);
   }
   const streak = dateKey === todayKey() ? await touchStreak(dateKey, user) : await getStreak(user);
   const [{ rank, players }, hist] = await Promise.all([rankOf(dateKey, user), dailyHistogram(dateKey, best)]);
@@ -240,6 +244,7 @@ api.post('/share', async (c) => {
     `Shut-In #${room.puzzleNo} · ${run.floor === 2 ? 'Held the parlour · fell upstairs' : 'The parlour fell'}${run.culprit ? ` to ${GHOSTS[run.culprit].name}` : ''} · ${run.rested} ghosts laid to rest`) : best ?
     `Shut-In #${room.puzzleNo}: survived with a Lockdown Time of **${formatTime(best.lockMs, true)}** ` +
     `(${formatTime(best.clearMs, true)} clear + ${formatSeconds(best.penaltyMs)} for ${best.gadgets} gadget${best.gadgets === 1 ? '' : 's'})` +
+    (best.late ? ' (late)' : '') +
     (rank ? ` · #${rank} of ${players}` : '') +
     (streak > 1 ? ` · ${streak}-night streak` : '') : 'Played Shut-In.';
   try {

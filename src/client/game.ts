@@ -164,7 +164,7 @@ const renderHeader = () => {
   if (!m || !init) return;
   const daily = init === dailyInit;
   $('puzzle').textContent = !S.practice
-    ? `${init.local ? 'Local preview · ' : ''}#${m.puzzleNo}`
+    ? `${init.local ? 'Local preview · ' : ''}#${m.puzzleNo}${daily && init.archive ? ' · late' : ''}`
     : daily && init.archive
       ? 'Archive · unranked'
       : daily && isGuest(init)
@@ -180,8 +180,8 @@ const renderHeader = () => {
 
 /** Logged-out viewers can play tonight's house, but the run isn't ranked. */
 const isGuest = (init: InitResponse) => !init.local && !init.username;
-/** Tonight's house is played unranked on old posts (archive) and when logged out. */
-const unrankedDaily = (init: InitResponse) => !!init.archive || isGuest(init);
+/** A post's house is unranked only when logged out. Old posts rank too, marked late. */
+const unrankedDaily = (init: InitResponse) => isGuest(init);
 
 // ---------- icons ----------
 
@@ -1249,16 +1249,15 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
   if (clear && result.repairs === 0) badges.push('No repairs');
   if (clear && m.par !== null && result.lockMs !== null && result.lockMs <= m.par) badges.push('Beat par');
   if (clear && result.gadgets <= 2) badges.push('Light packer');
+  const lateNote = init.archive && clear ? `<p class="small">Saved as a late time, since this night is over. Late times don’t add to your streak.</p>` : '';
   const rankLine = S.practice
     ? init === dailyInit && isGuest(init)
       ? `<p class="small">Not ranked because you’re not logged in. Log in to Reddit to get a rank, a streak and flair.</p>`
-      : init.archive
-        ? `<p class="small">This night is over, so this run isn’t saved. Tonight’s house is ranked.</p>`
-        : `<p class="small">Practice run on ${prettyDate(m.dateKey)} · not ranked</p>`
+      : `<p class="small">Practice run on ${prettyDate(m.dateKey)} · not ranked</p>`
     : res && res.ok && res.rank !== null
-      ? `<div class="rank"><span>Rank <b>#${res.rank}</b> of ${res.players}</span><span>Streak <b>${res.streak}</b></span></div>`
+      ? `<div class="rank"><span>Rank <b>#${res.rank}</b> of ${res.players}</span><span>Streak <b>${res.streak}</b></span></div>${lateNote}`
       : res && res.ok
-        ? `<div class="rank"><span>${res.players} ranked tonight</span><span>Streak <b>${res.streak}</b></span></div>`
+        ? `<div class="rank"><span>${res.players} ranked ${init.archive ? 'on this night' : 'tonight'}</span><span>Streak <b>${res.streak}</b></span></div>${lateNote}`
         : `<p class="small">Couldn’t save this run. Check your connection.</p>`;
   const prev = S.previousBest;
   const delta = (value: number, baseline: number) => value === baseline ? 'unchanged' : formatSeconds(Math.abs(value - baseline)) + (value < baseline ? ' less' : ' more');
@@ -1282,15 +1281,13 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
       <div class="actions">
         ${
           pending ? `<button class="btn primary" id="retry-save">Retry saving this run</button>` : S.practice
-            ? init.archive && !api.isLocal()
-              ? `<button class="btn primary" id="tonight">Play tonight’s ranked house</button>
-                 <button class="btn" id="again">Try again</button>`
-              : `<button class="btn primary" id="again">Try again</button>
+            ? `<button class="btn primary" id="again">Try again</button>
                <button class="btn" id="practice-more">Practice another night</button>
                <button class="btn" id="today">Back to tonight’s house</button>`
             : `${left > 0 ? `<button class="btn primary" id="again">Try again · ${left} left</button>` : `<p class="small">That was your last try. A new house opens at midnight UTC.</p>`}
         ${res?.ok && !api.isLocal() ? `<button class="btn" id="share">Post my result as a comment</button><p class="small">Posts a comment from your account with your time only.</p>` : ''}
-        ${left <= 0 ? `<button class="btn primary" id="practice-more">Practice past nights</button>` : ''}`
+        ${left <= 0 ? `<button class="btn primary" id="practice-more">Practice past nights</button>` : ''}
+        ${init.archive && !api.isLocal() ? `<button class="btn" id="tonight">Go to tonight’s house</button>` : ''}`
         }
         ${!clear && !pending ? `<button class="btn" id="breach">Watch the breach</button><button class="btn" id="floor-practice">Practice this floor</button>` : ''}
         <button class="btn" id="replay">Watch replay</button>
@@ -1823,8 +1820,8 @@ const boot = async () => {
   enterPlan();
   idle();
   if (!restoreCheckpoint() && !api.prefs.get('shutin.welcomed') && !init.archive) showWelcome();
-  else if (init.archive) hint('This night is over: runs here are practice and aren’t saved. Tonight’s house is in today’s post.', 'info', 6000);
-  else if (isGuest(init) && !init.archive) hint('You’re not logged in. You can play tonight’s house, but it won’t be ranked.', 'info', 5000);
+  else if (init.archive && !isGuest(init)) hint('This night is over. Your times here still count, marked late.', 'info', 5000);
+  else if (isGuest(init)) hint('You’re not logged in. You can play tonight’s house, but it won’t be ranked.', 'info', 5000);
   // Local preview only: a hook for automated testing. Never present on Reddit.
   if (init.local) {
     Object.assign(window, {

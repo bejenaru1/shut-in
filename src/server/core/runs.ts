@@ -19,7 +19,8 @@ const isRecord = (v: unknown): v is RunRecord =>
   'penaltyMs' in v &&
   typeof v.penaltyMs === 'number' &&
   'gadgets' in v &&
-  typeof v.gadgets === 'number';
+  typeof v.gadgets === 'number' &&
+  (!('late' in v) || typeof v.late === 'boolean');
 
 const expires = () => new Date(Date.now() + TTL * 1000);
 const slots = async (d: string, u: string) => Promise.all(
@@ -158,14 +159,14 @@ export const getYesterdayBest = async (d: string): Promise<BestSetup | null> => 
 export const BOARD_SIZE = 50;
 
 /** Records a player's time on the all-time board if it beats their best on any night. */
-export const saveAllTime = async (user: string, lockMs: number, dateKey: string, puzzleNo: number) => {
+export const saveAllTime = async (user: string, lockMs: number, dateKey: string, puzzleNo: number, late = false) => {
   for (let retry = 0; retry < 6; retry++) {
     const tx = await redis.watch(keys.allTimeNight);
     const current = await redis.zScore(keys.allTime, user);
     if (current !== undefined && current <= lockMs) { await tx.unwatch(); return; }
     await tx.multi();
     await tx.zAdd(keys.allTime, { member: user, score: lockMs });
-    await tx.hSet(keys.allTimeNight, { [user]: JSON.stringify({ dateKey, puzzleNo }) });
+    await tx.hSet(keys.allTimeNight, { [user]: JSON.stringify({ dateKey, puzzleNo, ...(late ? { late } : {}) }) });
     if ((await tx.exec()).length) return;
   }
   throw new Error('Retry saving the all-time board.');
@@ -182,17 +183,17 @@ export const seedAllTime = async (today: string) => {
     if (!rows.length) continue;
     const mansion = parseJson(await redis.get(keys.mansion(d)));
     const puzzleNo = isMansion(mansion) ? mansion.puzzleNo : 0;
-    for (const row of rows) await saveAllTime(row.member, row.score, d, puzzleNo);
+    for (const row of rows) await saveAllTime(row.member, row.score, d, puzzleNo, !!(await getBest(d, row.member))?.late);
   }
   await redis.set(keys.allTimeSeeded, 'done');
 };
 
-const readNight = (raw: string | null | undefined): { dateKey?: string; puzzleNo?: number } => {
+const readNight = (raw: string | null | undefined): { dateKey?: string; puzzleNo?: number; late?: boolean } => {
   const v = parseJson(raw ?? undefined);
   if (!v || typeof v !== 'object') return {};
   const dateKey = 'dateKey' in v && typeof v.dateKey === 'string' ? v.dateKey : undefined;
   const puzzleNo = 'puzzleNo' in v && typeof v.puzzleNo === 'number' && v.puzzleNo > 0 ? v.puzzleNo : undefined;
-  return { dateKey, puzzleNo };
+  return { dateKey, puzzleNo, ...('late' in v && v.late === true ? { late: true } : {}) };
 };
 
 /** The top of a board plus the viewer's own row. */
@@ -208,10 +209,18 @@ export const readBoard = async (scope: BoardScope, dateKey: string, user: string
   const me: BoardEntry | null = user && myRank !== undefined && myScore !== undefined
     ? { rank: myRank + 1, username: user, lockMs: myScore }
     : null;
-  if (scope === 'all') {
-    const names = [...entries.map(e => e.username), ...(me ? [me.username] : [])];
-    const nights = names.length ? await redis.hMGet(keys.allTimeNight, names) : [];
-    for (const [i, e] of [...entries, ...(me ? [me] : [])].entries()) Object.assign(e, readNight(nights[i]));
+  const rowsOut = [...entries, ...(me ? [me] : [])];
+  const names = rowsOut.map(e => e.username);
+  if (names.length && scope === 'all') {
+    const nights = await redis.hMGet(keys.allTimeNight, names);
+    for (const [i, e] of rowsOut.entries()) Object.assign(e, readNight(nights[i]));
+  } else if (names.length) {
+    // Tag times set after the night ended.
+    const runs = await redis.hMGet(keys.runs(dateKey), names);
+    for (const [i, e] of rowsOut.entries()) {
+      const run = parseJson(runs[i] ?? undefined);
+      if (isRecord(run) && run.late) e.late = true;
+    }
   }
   return { entries, players, me };
 };

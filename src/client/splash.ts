@@ -2,7 +2,6 @@ import { requestExpandedMode } from '@devvit/web/client';
 import { MODIFIERS } from '../shared/game/config';
 import { formatTime, prettyDate } from '../shared/game/format';
 import * as api from './lib/api';
-import { goToTonight } from './lib/board';
 import { avatar, loadAvatar } from './lib/avatar';
 import { createNightScene } from './lib/nightScene';
 
@@ -16,14 +15,9 @@ const sceneEl = get('scene');
 const play = get('play');
 
 let retry = false;
-let archive = false;
 play.addEventListener('click', (e) => {
   if (retry) {
     void boot();
-    return;
-  }
-  if (archive) {
-    void goToTonight().then((err) => { if (err) get('meta').textContent = err; });
     return;
   }
   if (api.isLocal()) {
@@ -35,10 +29,10 @@ play.addEventListener('click', (e) => {
 
 get('open-board').addEventListener('click', (e) => {
   if (api.isLocal()) {
-    window.location.href = archive ? 'game.html' : 'board.html';
+    window.location.href = 'board.html';
     return;
   }
-  requestExpandedMode(e, archive ? 'game' : 'board');
+  requestExpandedMode(e, 'board');
 });
 
 // Start the scene right away; the room info fills in when it arrives.
@@ -96,11 +90,9 @@ const boot = async () => {
   play.removeAttribute('disabled');
   if (init.local) get('meta').textContent = `Local preview · ${parts.join(' · ')}`;
   if (init.archive && label) {
-    // Old post: send players to tonight's ranked house first, keep practice as the second choice.
-    archive = true;
-    label.textContent = 'Play tonight’s ranked house';
-    get('open-board').textContent = 'Practice this night';
-    get('meta').textContent = 'This night is over. Runs on this post are practice and aren’t saved.';
+    // Old post: still playable and ranked, with times tagged late.
+    label.textContent = left === 0 && !guest ? 'Open practice' : 'Play this night';
+    get('meta').textContent = `This night is over. Times set now still count, tagged late. ${parts.slice(1).join(' · ')}`;
   } else if (label && left === 0 && !guest) label.textContent = 'Open practice';
 };
 

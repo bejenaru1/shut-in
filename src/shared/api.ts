@@ -5,6 +5,8 @@ export type RunRecord = {
   clearMs: number;
   penaltyMs: number;
   gadgets: number;
+  /** Set when the try was started after its night ended (on an old post). */
+  late?: boolean;
 };
 
 export type BestSetup = {
@@ -77,7 +79,7 @@ export type ShareRequest = { dateKey: string; attemptId: string };
 export type ShareResponse = { ok: boolean; message: string };
 
 /** One row of a leaderboard. All-time rows also say which night the time was set on. */
-export type BoardEntry = { rank: number; username: string; lockMs: number; dateKey?: string; puzzleNo?: number };
+export type BoardEntry = { rank: number; username: string; lockMs: number; dateKey?: string; puzzleNo?: number; late?: boolean };
 export type BoardScope = 'night' | 'all';
 export type LeaderboardResponse =
   | { ok: true; scope: BoardScope; dateKey: string; puzzleNo: number; players: number; entries: BoardEntry[]; me: BoardEntry | null }
