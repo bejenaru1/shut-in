@@ -1,5 +1,7 @@
 import type { BoardEntry, BoardScope, LeaderboardResponse } from '../../shared/api';
 import { formatTime, shortDate } from '../../shared/game/format';
+import { navigateToPost } from '@devvit/web/client';
+import { todayKey } from '../../shared/game/daily';
 import * as api from './api';
 
 export const escapeHtml = (v: string) => v.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
@@ -10,6 +12,28 @@ export const boardRow = (e: BoardEntry, mine: boolean) => {
     <span class="pos">${e.rank}</span>
     <span class="who"><span class="name">u/${escapeHtml(e.username)}${mine ? ' <em>you</em>' : ''}</span>${night}</span>
     <time>${formatTime(e.lockMs, true)}</time></li>`;
+};
+
+/** Opens today's daily post. Returns a message to show if that failed. */
+export const goToTonight = async (): Promise<string | null> => {
+  if (api.isLocal()) {
+    window.location.href = 'game.html';
+    return null;
+  }
+  const res = await api.tonight().catch(() => null);
+  if (!res || !res.ok) return res?.message ?? 'Couldn’t open tonight’s post. Check your connection.';
+  navigateToPost(res.postId);
+  return null;
+};
+
+/** A button that leaves an old post for tonight's ranked one. */
+export const wireTonightButton = (btn: HTMLElement | null, onError?: (msg: string) => void) => {
+  btn?.addEventListener('click', async () => {
+    btn.setAttribute('disabled', '');
+    const err = await goToTonight();
+    btn.removeAttribute('disabled');
+    if (err) (onError ?? ((m: string) => { btn.textContent = m; }))(err);
+  });
 };
 
 const blurb = (scope: BoardScope) => scope === 'all'
@@ -60,4 +84,10 @@ export async function mountBoard(root: HTMLElement, scope: BoardScope | undefine
         ${res.me && !inTop ? `<li class="gap" aria-hidden="true">···</li>${boardRow(res.me, true)}` : ''}</ol>
        <p class="board-count">${res.players} ${res.players === 1 ? 'player' : 'players'} ranked</p>`
     : `<p class="board-empty">${res.scope === 'all' ? 'No times yet.' : 'No one has survived this night yet. Be the first.'}</p>`;
+  if (res.scope === 'night' && res.dateKey !== todayKey()) {
+    // An old post: its board is closed, and runs here are practice.
+    list.insertAdjacentHTML('beforeend', `<div class="board-old"><p>This night is over, so runs here are practice and aren’t saved. Tonight’s house is ranked.</p>
+      <button type="button" class="btn board-tonight">Go to tonight’s house</button></div>`);
+    wireTonightButton(list.querySelector('.board-tonight'));
+  }
 }

@@ -3,6 +3,7 @@ import { context, reddit, redis } from '@devvit/web/server';
 import type {
   InitResponse,
   LeaderboardResponse,
+  TonightResponse,
   ShareResponse,
   StartResponse,
   SubmitResponse,
@@ -14,7 +15,7 @@ import { carriedKinds, runNight, validateGrab, validateGround, validateUpstairs 
 import type { NightPlan, PlanOp } from '../../shared/game/types';
 import { parseJson, toNightPlan, toPlanOps } from '../../shared/game/validate';
 import { todayKey } from '../../shared/game/daily';
-import { dateKeyForPost, getMansion, isHallPost, keys, TTL } from '../core/daily';
+import { createDailyPost, dateKeyForPost, getMansion, isHallPost, keys, TTL } from '../core/daily';
 import {
   dailyHistogram,
   ensureBuckets,
@@ -209,6 +210,16 @@ api.get('/leaderboard', async (c) => {
   if (scope === 'all') await seedAllTime(todayKey());
   const board = await readBoard(scope, dateKey, context.username ?? null);
   return c.json<LeaderboardResponse>({ ok: true, scope, dateKey, puzzleNo: mansion.puzzleNo, ...board });
+});
+
+api.post('/tonight', async (c) => {
+  try {
+    const post = await createDailyPost(todayKey());
+    return c.json<TonightResponse>({ ok: true, postId: post.id as `t3_${string}` });
+  } catch (err) {
+    console.error('tonight post failed', err);
+    return c.json<TonightResponse>({ ok: false, message: 'Couldn’t find tonight’s post. Check the subreddit.' });
+  }
 });
 
 api.post('/share', async (c) => {

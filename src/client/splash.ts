@@ -2,6 +2,7 @@ import { requestExpandedMode } from '@devvit/web/client';
 import { MODIFIERS } from '../shared/game/config';
 import { formatTime, prettyDate } from '../shared/game/format';
 import * as api from './lib/api';
+import { goToTonight } from './lib/board';
 import { avatar, loadAvatar } from './lib/avatar';
 import { createNightScene } from './lib/nightScene';
 
@@ -15,9 +16,14 @@ const sceneEl = get('scene');
 const play = get('play');
 
 let retry = false;
+let archive = false;
 play.addEventListener('click', (e) => {
   if (retry) {
     void boot();
+    return;
+  }
+  if (archive) {
+    void goToTonight().then((err) => { if (err) get('meta').textContent = err; });
     return;
   }
   if (api.isLocal()) {
@@ -29,10 +35,10 @@ play.addEventListener('click', (e) => {
 
 get('open-board').addEventListener('click', (e) => {
   if (api.isLocal()) {
-    window.location.href = 'board.html';
+    window.location.href = archive ? 'game.html' : 'board.html';
     return;
   }
-  requestExpandedMode(e, 'board');
+  requestExpandedMode(e, archive ? 'game' : 'board');
 });
 
 // Start the scene right away; the room info fills in when it arrives.
@@ -90,8 +96,11 @@ const boot = async () => {
   play.removeAttribute('disabled');
   if (init.local) get('meta').textContent = `Local preview · ${parts.join(' · ')}`;
   if (init.archive && label) {
-    label.textContent = 'Play archive house';
-    get('meta').textContent = 'Archive · Unlimited unranked play';
+    // Old post: send players to tonight's ranked house first, keep practice as the second choice.
+    archive = true;
+    label.textContent = 'Play tonight’s ranked house';
+    get('open-board').textContent = 'Practice this night';
+    get('meta').textContent = 'This night is over. Runs on this post are practice and aren’t saved.';
   } else if (label && left === 0 && !guest) label.textContent = 'Open practice';
 };
 

@@ -15,7 +15,7 @@ import {
 } from '../shared/game/night';
 import type { Dir, GadgetKind, GhostKind, Mansion, NightAction, NightPlan, NightResult, PlanOp, Room } from '../shared/game/types';
 import * as api from './lib/api';
-import { mountBoard } from './lib/board';
+import { mountBoard, wireTonightButton } from './lib/board';
 import {
   EFFECT_LIFE,
   cellFromPoint,
@@ -1252,7 +1252,9 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
   const rankLine = S.practice
     ? init === dailyInit && isGuest(init)
       ? `<p class="small">Not ranked because you’re not logged in. Log in to Reddit to get a rank, a streak and flair.</p>`
-      : `<p class="small">Practice run on ${prettyDate(m.dateKey)} · not ranked</p>`
+      : init.archive
+        ? `<p class="small">This night is over, so this run isn’t saved. Tonight’s house is ranked.</p>`
+        : `<p class="small">Practice run on ${prettyDate(m.dateKey)} · not ranked</p>`
     : res && res.ok && res.rank !== null
       ? `<div class="rank"><span>Rank <b>#${res.rank}</b> of ${res.players}</span><span>Streak <b>${res.streak}</b></span></div>`
       : res && res.ok
@@ -1280,7 +1282,10 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
       <div class="actions">
         ${
           pending ? `<button class="btn primary" id="retry-save">Retry saving this run</button>` : S.practice
-            ? `<button class="btn primary" id="again">Try again</button>
+            ? init.archive && !api.isLocal()
+              ? `<button class="btn primary" id="tonight">Play tonight’s ranked house</button>
+                 <button class="btn" id="again">Try again</button>`
+              : `<button class="btn primary" id="again">Try again</button>
                <button class="btn" id="practice-more">Practice another night</button>
                <button class="btn" id="today">Back to tonight’s house</button>`
             : `${left > 0 ? `<button class="btn primary" id="again">Try again · ${left} left</button>` : `<p class="small">That was your last try. A new house opens at midnight UTC.</p>`}
@@ -1314,6 +1319,7 @@ const renderResults = (res: SubmitResponse | null, localResult: NightResult | nu
   document.getElementById('again')?.addEventListener('click', () => enterPlan());
   document.getElementById('practice-more')?.addEventListener('click', showPractice);
   document.getElementById('today')?.addEventListener('click', backToToday);
+  wireTonightButton(document.getElementById('tonight'), msg => hint(msg, 'info', 4000));
   document.getElementById('replay')?.addEventListener('click', startReplay);
   document.getElementById('results-board')?.addEventListener('click', () => void showBoard('night'));
   const shareBtn = document.getElementById('share');
@@ -1817,6 +1823,7 @@ const boot = async () => {
   enterPlan();
   idle();
   if (!restoreCheckpoint() && !api.prefs.get('shutin.welcomed') && !init.archive) showWelcome();
+  else if (init.archive) hint('This night is over: runs here are practice and aren’t saved. Tonight’s house is in today’s post.', 'info', 6000);
   else if (isGuest(init) && !init.archive) hint('You’re not logged in. You can play tonight’s house, but it won’t be ranked.', 'info', 5000);
   // Local preview only: a hook for automated testing. Never present on Reddit.
   if (init.local) {

@@ -82,3 +82,6 @@ export type BoardScope = 'night' | 'all';
 export type LeaderboardResponse =
   | { ok: true; scope: BoardScope; dateKey: string; puzzleNo: number; players: number; entries: BoardEntry[]; me: BoardEntry | null }
   | { ok: false; message: string };
+
+/** Today's daily post, made if it doesn't exist yet. Old posts link here so runs can be ranked. */
+export type TonightResponse = { ok: true; postId: `t3_${string}` } | { ok: false; message: string };

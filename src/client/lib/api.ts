@@ -2,6 +2,7 @@ import type {
   BoardScope,
   InitResponse,
   LeaderboardResponse,
+  TonightResponse,
   RunRecord,
   ShareResponse,
   StartResponse,
@@ -174,6 +175,11 @@ export const leaderboard = async (pick?: BoardScope): Promise<LeaderboardRespons
   const res = await fetch(`/api/leaderboard${pick ? `?scope=${pick}` : ''}`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`Leaderboard request failed (${res.status})`);
   return res.json() as Promise<LeaderboardResponse>;
+};
+
+export const tonight = async (): Promise<TonightResponse> => {
+  if (localMode) return { ok: false, message: 'Tonight’s post opens on Reddit.' };
+  return post<TonightResponse>('/api/tonight', {});
 };
 
 export const isLocal = () => localMode;
