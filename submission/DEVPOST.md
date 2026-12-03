@@ -17,6 +17,7 @@ A daily ghost-defence puzzle for Reddit. Hold the parlour, grab your gadgets, ho
 - App listing: https://developers.reddit.com/apps/shut-in-nights
 - Demo post: https://www.reddit.com/r/shut_in_nights_dev/comments/1yajg81/shutin_11_wednesday_dec_2_minimalist/
 - Subreddit: https://www.reddit.com/r/shut_in_nights_dev
+- Video: https://youtu.be/BOWgM-ryXeQ
 
 ## Built with
 
