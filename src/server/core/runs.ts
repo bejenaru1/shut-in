@@ -1,5 +1,5 @@
 import { context, reddit, redis } from '@devvit/web/server';
-import type { BestSetup, RunRecord } from '../../shared/api';
+import type { BestSetup, BoardEntry, BoardScope, RunRecord } from '../../shared/api';
 import { shiftKey } from '../../shared/game/daily';
 import { isMansion, parseJson, toNightPlan } from '../../shared/game/validate';
 import { streakTitle } from '../../shared/stats';
@@ -151,4 +151,67 @@ export const getYesterdayBest = async (d: string): Promise<BestSetup | null> => 
   const plan = toNightPlan(raw.plan);
   if (!plan || typeof raw.lockMs !== 'number' || typeof raw.username !== 'string') return null;
   return { mansion, plan, lockMs: raw.lockMs, username: raw.username };
+};
+
+// ---------- leaderboards ----------
+
+export const BOARD_SIZE = 50;
+
+/** Records a player's time on the all-time board if it beats their best on any night. */
+export const saveAllTime = async (user: string, lockMs: number, dateKey: string, puzzleNo: number) => {
+  for (let retry = 0; retry < 6; retry++) {
+    const tx = await redis.watch(keys.allTimeNight);
+    const current = await redis.zScore(keys.allTime, user);
+    if (current !== undefined && current <= lockMs) { await tx.unwatch(); return; }
+    await tx.multi();
+    await tx.zAdd(keys.allTime, { member: user, score: lockMs });
+    await tx.hSet(keys.allTimeNight, { [user]: JSON.stringify({ dateKey, puzzleNo }) });
+    if ((await tx.exec()).length) return;
+  }
+  throw new Error('Retry saving the all-time board.');
+};
+
+/** Fills the all-time board once from the nightly boards still in Redis (about a month). */
+export const seedAllTime = async (today: string) => {
+  if (await redis.get(keys.allTimeSeeded)) return;
+  const reserved = await redis.set(keys.allTimeSeeded, 'pending', { nx: true, expiration: new Date(Date.now() + 120_000) });
+  if (reserved !== 'OK') return;
+  for (let i = 0; i <= 32; i++) {
+    const d = shiftKey(today, -i);
+    const rows = await redis.zRange(keys.board(d), 0, -1);
+    if (!rows.length) continue;
+    const mansion = parseJson(await redis.get(keys.mansion(d)));
+    const puzzleNo = isMansion(mansion) ? mansion.puzzleNo : 0;
+    for (const row of rows) await saveAllTime(row.member, row.score, d, puzzleNo);
+  }
+  await redis.set(keys.allTimeSeeded, 'done');
+};
+
+const readNight = (raw: string | null | undefined): { dateKey?: string; puzzleNo?: number } => {
+  const v = parseJson(raw ?? undefined);
+  if (!v || typeof v !== 'object') return {};
+  const dateKey = 'dateKey' in v && typeof v.dateKey === 'string' ? v.dateKey : undefined;
+  const puzzleNo = 'puzzleNo' in v && typeof v.puzzleNo === 'number' && v.puzzleNo > 0 ? v.puzzleNo : undefined;
+  return { dateKey, puzzleNo };
+};
+
+/** The top of a board plus the viewer's own row. */
+export const readBoard = async (scope: BoardScope, dateKey: string, user: string | null) => {
+  const key = scope === 'all' ? keys.allTime : keys.board(dateKey);
+  const [rows, players, myRank, myScore] = await Promise.all([
+    redis.zRange(key, 0, BOARD_SIZE - 1),
+    redis.zCard(key),
+    user ? redis.zRank(key, user) : Promise.resolve(undefined),
+    user ? redis.zScore(key, user) : Promise.resolve(undefined),
+  ]);
+  const entries: BoardEntry[] = rows.map((r, i) => ({ rank: i + 1, username: r.member, lockMs: r.score }));
+  const me: BoardEntry | null = user && myRank !== undefined && myScore !== undefined
+    ? { rank: myRank + 1, username: user, lockMs: myScore }
+    : null;
+  if (scope === 'all') {
+    const names = [...entries.map(e => e.username), ...(me ? [me.username] : [])];
+    const nights = names.length ? await redis.hMGet(keys.allTimeNight, names) : [];
+    for (const [i, e] of [...entries, ...(me ? [me] : [])].entries()) Object.assign(e, readNight(nights[i]));
+  }
+  return { entries, players, me };
 };

@@ -1,5 +1,7 @@
 import type {
+  BoardScope,
   InitResponse,
+  LeaderboardResponse,
   RunRecord,
   ShareResponse,
   StartResponse,
@@ -158,6 +160,19 @@ export const submit = async (
 export const share = async (dateKey: string, attemptId: string): Promise<ShareResponse> => {
   if (localMode) return { ok: false, message: 'Sharing works once the game runs on Reddit.' };
   return post<ShareResponse>('/api/share', { dateKey, attemptId });
+};
+
+export const leaderboard = async (scope: BoardScope): Promise<LeaderboardResponse> => {
+  if (localMode) {
+    // The preview has no other players: show your own best so the screen can be checked.
+    const dateKey = todayKey();
+    const best = readBest(store.get(localKey(dateKey, 'best')));
+    const mine = best ? { rank: 1, username: 'local_player', lockMs: best.lockMs, ...(scope === 'all' ? { dateKey, puzzleNo: buildDailyMansion(dateKey).puzzleNo } : {}) } : null;
+    return { ok: true, scope, dateKey, puzzleNo: buildDailyMansion(dateKey).puzzleNo, players: mine ? 1 : 0, entries: mine ? [mine] : [], me: mine };
+  }
+  const res = await fetch(`/api/leaderboard?scope=${scope}`, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`Leaderboard request failed (${res.status})`);
+  return res.json() as Promise<LeaderboardResponse>;
 };
 
 export const isLocal = () => localMode;

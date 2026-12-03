@@ -27,7 +27,7 @@
               </ol>
             </section>
             <div class="menu-meta"><span id="mod"></span><span id="menu-bag"></span></div>
-            <div class="menu-books"><button id="open-register" aria-haspopup="dialog">Ghost Register</button><button id="help">Full game guide</button></div>
+            <div class="menu-books"><button id="open-register" aria-haspopup="dialog">Ghost Register</button><button id="help">Full game guide</button><button id="open-board" aria-haspopup="dialog">Leaderboard</button></div>
             <div id="planning-options">
               <div class="menu-switches"><label>Ghost paths<input id="routes" type="checkbox"></label>
               <label>Gadget ranges<input id="ranges" type="checkbox"></label>
@@ -51,6 +51,7 @@
       <div class="overlay hidden" id="overlay"></div>
     </div>
     <dialog class="register" id="register" aria-labelledby="register-title"></dialog>
+    <dialog class="register board" id="leaderboard" aria-labelledby="board-title"></dialog>
     <script type="module" src="game.ts"></script>
   </body>
 </html>

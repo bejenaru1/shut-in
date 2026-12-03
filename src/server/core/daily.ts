@@ -23,6 +23,11 @@ export const keys = {
   sticky: (d: string) => `sticky:${d}`,
   runs: (d: string) => `runs:${d}`,
   board: (d: string) => `lb:${d}`,
+  /** Every player's best time on any night. Kept for good, unlike the nightly keys. */
+  allTime: 'lb:all',
+  /** Which night each all-time best was set on: user -> { dateKey, puzzleNo }. */
+  allTimeNight: 'lb:all:night',
+  allTimeSeeded: 'lb:all:seeded',
   bestSetup: (d: string) => `bestsetup:${d}`,
   user: (u: string) => `user:${u}`,
 };

@@ -37,6 +37,8 @@ export type InitResponse = {
   streak: number;
   players: number;
   yesterday: BestSetup | null;
+  /** Tonight's fastest player, for the feed card. */
+  leader?: { username: string; lockMs: number } | null;
   /** True when running outside Reddit (local preview). */
   local: boolean;
 };
@@ -73,3 +75,10 @@ export type SubmitResponse =
 
 export type ShareRequest = { dateKey: string; attemptId: string };
 export type ShareResponse = { ok: boolean; message: string };
+
+/** One row of a leaderboard. All-time rows also say which night the time was set on. */
+export type BoardEntry = { rank: number; username: string; lockMs: number; dateKey?: string; puzzleNo?: number };
+export type BoardScope = 'night' | 'all';
+export type LeaderboardResponse =
+  | { ok: true; scope: BoardScope; dateKey: string; puzzleNo: number; players: number; entries: BoardEntry[]; me: BoardEntry | null }
+  | { ok: false; message: string };

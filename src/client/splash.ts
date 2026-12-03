@@ -76,6 +76,7 @@ const boot = async () => {
   else if (init.best) parts.push(`your best ${formatTime(init.best.lockMs, true)}`);
   else parts.push(`${left} of ${init.maxAttempts} tries left`);
   if (init.players > 0) parts.push(`${init.players} survived`);
+  if (init.leader) parts.push(`fastest: u/${init.leader.username}, ${formatTime(init.leader.lockMs, true)}`);
   if (init.streak > 1) parts.push(`${init.streak}-night streak`);
   get('meta').textContent = parts.join(' · ');
   play.removeAttribute('disabled');

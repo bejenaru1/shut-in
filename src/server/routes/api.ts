@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import type {
   InitResponse,
+  LeaderboardResponse,
   ShareResponse,
   StartResponse,
   SubmitResponse,
@@ -24,7 +25,10 @@ import {
   getStreak,
   getYesterdayBest,
   rankOf,
+  readBoard,
+  saveAllTime,
   saveRun,
+  seedAllTime,
   touchStreak,
 } from '../core/runs';
 
@@ -46,12 +50,13 @@ api.get('/init', async (c) => {
   const dateKey = await dateKeyForPost();
   const mansion = await getMansion(dateKey);
   const user = context.username ?? null;
-  const [started, best, streak, players, yesterday] = await Promise.all([
+  const [started, best, streak, players, yesterday, [top]] = await Promise.all([
     user ? getStarted(dateKey, user) : Promise.resolve(0),
     user ? getBest(dateKey, user) : Promise.resolve(null),
     user ? getStreak(user) : Promise.resolve(0),
     redis.zCard(keys.board(dateKey)),
     getYesterdayBest(dateKey),
+    redis.zRange(keys.board(dateKey), 0, 0),
   ]);
   return c.json<InitResponse>({
     type: 'init',
@@ -63,6 +68,7 @@ api.get('/init', async (c) => {
     streak,
     players,
     yesterday,
+    leader: top ? { username: top.member, lockMs: top.score } : null,
     local: false,
     scope: context.postId ?? context.subredditName,
     archive: dateKey !== todayKey(),
@@ -178,6 +184,7 @@ api.post('/submit', async (c) => {
       },
       plan
     );
+    if (best) await saveAllTime(user, best.lockMs, dateKey, mansion.puzzleNo);
   }
   const streak = dateKey === todayKey() ? await touchStreak(dateKey, user) : await getStreak(user);
   const [{ rank, players }, hist] = await Promise.all([rankOf(dateKey, user), dailyHistogram(dateKey, best)]);
@@ -191,6 +198,15 @@ api.post('/submit', async (c) => {
     streak,
     attemptsStarted: started,
   });
+});
+
+api.get('/leaderboard', async (c) => {
+  const scope = c.req.query('scope') === 'all' ? 'all' : 'night';
+  const dateKey = await dateKeyForPost();
+  const mansion = await getMansion(dateKey);
+  if (scope === 'all') await seedAllTime(todayKey());
+  const board = await readBoard(scope, dateKey, context.username ?? null);
+  return c.json<LeaderboardResponse>({ ok: true, scope, dateKey, puzzleNo: mansion.puzzleNo, ...board });
 });
 
 api.post('/share', async (c) => {
