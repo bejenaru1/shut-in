@@ -17,7 +17,7 @@ A daily ghost-defence puzzle for Reddit. Hold the parlour, grab your gadgets, ho
 - App listing: https://developers.reddit.com/apps/shut-in-nights
 - Demo post: https://www.reddit.com/r/shut_in_nights_dev/comments/1yajg81/shutin_11_wednesday_dec_2_minimalist/
 - Subreddit: https://www.reddit.com/r/shut_in_nights_dev
-- Video: https://youtu.be/BOWgM-ryXeQ
+- Video: https://youtu.be/ibi1m9B0Q-8
 
 ## Built with
 
@@ -47,6 +47,8 @@ While planning you can see which ghosts will come through each door and the path
 
 The Reddit side:
 
+- every night has its own top 50 leaderboard, one tap from the post in the feed or from the results screen;
+- an All time board keeps each player's best time and the night they set it, and a pinned Hall of Fame post shows it at the top of the subreddit;
 - the results screen shows your rank and how your gadget time and clear time compare with everyone else that night;
 - your streak becomes your user flair (Candle, Lantern, Lighthouse, Dawn);
 - you can post your result as a comment under the daily post;
@@ -90,7 +92,7 @@ I learned how much a game depends on testing with real numbers instead of feelin
 
 - Community houses: players design a house, the subreddit votes, and the winner becomes a future daily.
 - More ghosts and a third floor for weekend nights.
-- A weekly leaderboard and replays of the best night.
+- A weekly leaderboard and replays of the best night on the board.
 
 ---
 
